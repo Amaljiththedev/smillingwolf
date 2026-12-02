@@ -40,13 +40,6 @@ export function isDemo(): boolean {
   return !process.env.WP_API_URL;
 }
 
-/** A line for the screens to show when the data is the saved demo copy. */
-export function demoNote(): string | null {
-  return isDemo()
-    ? "Demo copy of the example results. Moderation changes are not kept, and date filters only change the timeline."
-    : null;
-}
-
 function snapshot(site: string): Snapshot {
   const saved = SNAPSHOTS[sitePath(site)];
   if (!saved) throw new WordPressError("This scheme has no demo results.", 404);

@@ -1,6 +1,6 @@
 /*
   Signed session token. Pure Web Crypto, so this file is safe to import from
-  middleware (edge runtime) as well as from server components and actions.
+  proxy.ts as well as from server components and actions.
   Cookie helpers that need next/headers live in lib/auth.ts instead.
 
   The token says who signed in (their WordPress user id) and which session

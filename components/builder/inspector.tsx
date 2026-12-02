@@ -50,13 +50,13 @@ import { cn } from "@/lib/utils";
 */
 
 const control =
-  "w-full rounded-sw border border-ink/15 bg-white px-2.5 py-1.5 text-[0.85rem] text-ink transition-colors duration-150 focus:border-ink/40 focus:outline-none focus:ring-1 focus:ring-ink/30";
+  "w-full rounded-xl border border-transparent bg-white px-3 py-2 text-[0.88rem] text-ink transition-colors duration-150 focus:border-ink/20 focus:outline-none focus:ring-2 focus:ring-ink/15";
 
 const smallButton =
-  "inline-flex items-center gap-1.5 rounded-sw border border-ink/15 px-2 py-1 text-[0.78rem] text-ink/75 transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-[0.8rem] text-ink/75 transition-colors duration-150 hover:bg-[#ffffff] hover:text-ink focus-visible:outline-2 focus-visible:outline-ink disabled:pointer-events-none disabled:opacity-50";
 
 const iconButton =
-  "grid size-7 shrink-0 place-items-center rounded-[3px] text-ink/50 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink disabled:pointer-events-none disabled:opacity-30";
+  "grid size-7 shrink-0 place-items-center rounded-lg text-ink/50 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink disabled:pointer-events-none disabled:opacity-30";
 
 function Help({ children }: { children?: React.ReactNode }) {
   if (!children) return null;
@@ -424,9 +424,9 @@ function ItemsField({
                 {thumb && (
                   thumbUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={thumbUrl} alt="" className="size-6 shrink-0 rounded-[3px] object-cover" />
+                    <img src={thumbUrl} alt="" className="size-6 shrink-0 rounded-lg object-cover" />
                   ) : (
-                    <span aria-hidden="true" className="size-6 shrink-0 rounded-[3px] bg-ink/[0.06]" />
+                    <span aria-hidden="true" className="size-6 shrink-0 rounded-lg bg-ink/[0.06]" />
                   )
                 )}
                 <span className="min-w-0 flex-1 truncate text-[0.82rem] text-ink">{title}</span>
@@ -497,7 +497,7 @@ function Segmented({
   onChange: (value: string) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex rounded-sw border border-ink/15 bg-paper/60 p-0.5">
+    <div role="radiogroup" aria-label={label} className="flex rounded-xl bg-white p-1">
       {options.map((option) => {
         const active = option.value === value;
         return (
@@ -508,9 +508,9 @@ function Segmented({
             aria-checked={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              "min-w-0 flex-1 truncate rounded-[3px] px-1.5 py-1 text-[0.76rem] transition-colors duration-150",
+              "min-w-0 flex-1 truncate rounded-lg px-1.5 py-1 text-[0.76rem] transition-colors duration-150",
               "focus-visible:outline-2 focus-visible:outline-ink",
-              active ? "bg-white font-medium text-ink shadow-[0_1px_3px_rgba(19,23,19,0.15)]" : "text-ink/60 hover:text-ink",
+              active ? "bg-ink text-white" : "text-ink/60 hover:text-ink",
             )}
           >
             {option.label}
@@ -534,7 +534,7 @@ function StyleFields({ block, accent, onUpdate }: { block: Block; accent: string
 
   return (
     <div className="flex flex-col gap-3.5 border-t border-ink/10 pt-4">
-      <p className="text-[0.75rem] font-medium text-ink/70">Style</p>
+      <p className="text-[0.8rem] text-ink/60">Style</p>
 
       <div className="flex flex-col gap-1.5">
         <span className="text-[0.72rem] text-ink/60">Background</span>
@@ -549,9 +549,9 @@ function StyleFields({ block, accent, onUpdate }: { block: Block; accent: string
                 aria-checked={active}
                 onClick={() => set({ background: option.value })}
                 className={cn(
-                  "flex flex-1 items-center gap-1.5 rounded-sw border px-2 py-1.5 text-[0.74rem] transition-colors",
+                  "flex flex-1 items-center gap-1.5 rounded-xl border bg-white px-2.5 py-2 text-[0.78rem] transition-colors",
                   "focus-visible:outline-2 focus-visible:outline-ink",
-                  active ? "border-ink text-ink" : "border-ink/15 text-ink/65 hover:border-ink/35",
+                  active ? "border-ink text-ink" : "border-transparent text-ink/65 hover:border-ink/20",
                 )}
               >
                 <span aria-hidden="true" className="size-3.5 shrink-0 rounded-full border border-ink/15" style={{ background: swatch[option.value] }} />
@@ -586,7 +586,7 @@ function StyleFields({ block, accent, onUpdate }: { block: Block; accent: string
                   set({ hideOn: shown ? [...style.hideOn, device.value] : style.hideOn.filter((d) => d !== device.value) })
                 }
                 className={cn(
-                  "inline-flex flex-1 items-center justify-center gap-1 rounded-sw border px-2 py-1 text-[0.74rem] transition-colors",
+                  "inline-flex flex-1 items-center justify-center gap-1 rounded-xl border bg-white px-2 py-1.5 text-[0.78rem] transition-colors",
                   "focus-visible:outline-2 focus-visible:outline-ink",
                   shown ? "border-ink/25 bg-white text-ink" : "border-dashed border-ink/20 text-ink/40 line-through",
                 )}
@@ -731,7 +731,7 @@ function BlockFields({
 
       {/* Every block gets an entrance animation */}
       <div className="flex flex-col gap-1.5 border-t border-ink/10 pt-4">
-        <label htmlFor={`${id}-animation`} className="text-[0.75rem] font-medium text-ink/70">
+        <label htmlFor={`${id}-animation`} className="text-[0.8rem] text-ink/60">
           Entrance animation
         </label>
         <select
@@ -804,7 +804,7 @@ function PageSettings({
   return (
     <div className="flex flex-col gap-5">
       <div data-tour="themes" className="flex flex-col gap-2">
-        <p className="text-[0.75rem] font-medium text-ink/70">Theme</p>
+        <p className="text-[0.8rem] text-ink/60">Theme</p>
         <div role="radiogroup" aria-label="Theme" className="grid grid-cols-2 gap-2">
           {THEMES.map((option) => (
             <ThemeCard key={option.id} theme={option} active={option.id === current.id} onPick={() => onTheme(option.id)} />
@@ -816,7 +816,7 @@ function PageSettings({
       </div>
 
       <div className="flex flex-col gap-2">
-        <p className="text-[0.75rem] font-medium text-ink/70">Brand colour</p>
+        <p className="text-[0.8rem] text-ink/60">Brand colour</p>
         <div className="flex flex-wrap items-center gap-1.5">
           {[current.colors.accent, ...ACCENTS.map((option) => option.value)]
             .filter((value, index, all) => all.findIndex((v) => v.toLowerCase() === value.toLowerCase()) === index)
@@ -899,15 +899,18 @@ export function Inspector({
           <button
             type="button"
             onClick={onClearSelection}
-            className="inline-flex items-center gap-1 self-start rounded-[3px] font-mono text-[0.6rem] uppercase tracking-[0.1em] text-ink/50 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            className="group flex flex-col items-start gap-1.5 self-start rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           >
-            <ChevronLeft className="size-3" aria-hidden="true" />
-            Page · {definitionFor(block.kind).label}
+            <span className="inline-flex items-center gap-1 text-[0.8rem] text-ink/50 transition-colors group-hover:text-ink">
+              <ChevronLeft className="size-3.5" aria-hidden="true" />
+              Page settings
+            </span>
+            <span className="font-serif text-[1.7rem] leading-none tracking-[-0.035em] text-ink">{definitionFor(block.kind).label}</span>
           </button>
         ) : (
           <div>
-            <p className="text-[0.95rem] font-medium tracking-[-0.01em] text-ink">Page settings</p>
-            <p className="mt-0.5 text-[0.75rem] leading-snug text-ink/55">Select a block on the page to edit it.</p>
+            <p className="font-serif text-[1.7rem] leading-none tracking-[-0.035em] text-ink">Page settings</p>
+            <p className="mt-2 text-[0.82rem] leading-snug text-ink/55">Select a block on the page to edit it.</p>
           </div>
         )}
         <div className="flex items-center gap-0.5">

@@ -108,7 +108,7 @@ function SortableBlock({
             : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
         )}
       >
-        <span className="px-1.5 font-mono text-[0.58rem] uppercase tracking-[0.08em] text-ink/55">
+        <span className="px-2 text-[0.75rem] text-ink/60">
           {label}
         </span>
         <button
@@ -117,7 +117,7 @@ function SortableBlock({
           disabled={first}
           aria-label={`Move ${label} block up`}
           title="Move up"
-          className="grid size-7 place-items-center rounded-[3px] text-ink/60 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink disabled:pointer-events-none disabled:opacity-30"
+          className="grid size-7 place-items-center rounded-lg text-ink/60 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink disabled:pointer-events-none disabled:opacity-30"
         >
           <ArrowUp className="size-3.5" aria-hidden="true" />
         </button>
@@ -127,7 +127,7 @@ function SortableBlock({
           disabled={last}
           aria-label={`Move ${label} block down`}
           title="Move down"
-          className="grid size-7 place-items-center rounded-[3px] text-ink/60 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink disabled:pointer-events-none disabled:opacity-30"
+          className="grid size-7 place-items-center rounded-lg text-ink/60 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink disabled:pointer-events-none disabled:opacity-30"
         >
           <ArrowDown className="size-3.5" aria-hidden="true" />
         </button>
@@ -135,7 +135,7 @@ function SortableBlock({
           type="button"
           onClick={onDuplicate}
           aria-label={`Duplicate ${label} block`}
-          className="grid size-7 place-items-center rounded-[3px] text-ink/60 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"
+          className="grid size-7 place-items-center rounded-lg text-ink/60 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"
         >
           <Copy className="size-3.5" aria-hidden="true" />
         </button>
@@ -143,14 +143,14 @@ function SortableBlock({
           type="button"
           onClick={onRemove}
           aria-label={`Delete ${label} block`}
-          className="grid size-7 place-items-center rounded-[3px] text-ink/60 hover:bg-coral hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"
+          className="grid size-7 place-items-center rounded-lg text-ink/60 hover:bg-coral hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"
         >
           <Trash2 className="size-3.5" aria-hidden="true" />
         </button>
         <button
           type="button"
           aria-label={`Reorder ${label} block`}
-          className="grid size-7 cursor-grab touch-none place-items-center rounded-[3px] text-ink/60 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink active:cursor-grabbing"
+          className="grid size-7 cursor-grab touch-none place-items-center rounded-lg text-ink/60 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink active:cursor-grabbing"
           {...listeners}
           {...attributes}
         >
@@ -217,7 +217,7 @@ export function Canvas({
           <span data-tour="devices" className="inline-flex">
             <DeviceSwitch device={device} onChange={setDevice} />
           </span>
-          <span className="hidden font-mono text-[0.6rem] uppercase tracking-[0.1em] text-ink/45 sm:inline">
+          <span className="hidden text-[0.8rem] text-ink/45 sm:inline">
             {frame.width}px
             {frame.zoom < 1 ? ` · ${Math.round(frame.zoom * 100)}%` : ""}
           </span>
@@ -226,7 +226,7 @@ export function Canvas({
               type="button"
               onClick={onTour}
               title="Show the tour again"
-              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-ink/15 bg-white px-3 text-[0.8rem] font-medium text-ink transition-colors hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white px-3.5 text-[0.82rem] text-ink transition-colors hover:bg-[#ffffff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
             >
               <CircleHelp className="size-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Tour</span>
@@ -236,7 +236,7 @@ export function Canvas({
               data-tour="preview"
               href={`/builder/${siteId}/preview?device=${device}`}
               target="_blank"
-              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-ink px-3 text-[0.8rem] font-medium text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-ink px-3.5 text-[0.82rem] text-white transition-colors hover:bg-[#2c322c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
             >
               <ExternalLink className="size-3.5" aria-hidden="true" />
               Preview
@@ -266,13 +266,13 @@ export function Canvas({
               />
             </div>
           ) : (
-            <div className="flex items-center gap-3 rounded-t-xl border border-b-0 border-ink/10 bg-white px-4 py-2.5">
+            <div className="flex items-center gap-3 rounded-t-2xl bg-white px-4 py-3">
               <span className="flex gap-1" aria-hidden="true">
                 {[0, 1, 2].map((dot) => (
                   <span key={dot} className="size-2 rounded-full bg-ink/12" />
                 ))}
               </span>
-              <span className="mx-auto truncate rounded-full bg-paper px-3 py-0.5 font-mono text-[0.6rem] text-ink/45">
+              <span className="mx-auto truncate rounded-lg bg-paper px-3 py-1 text-[0.72rem] text-ink/45">
                 {siteId}.consultation
               </span>
               <span className="w-8" aria-hidden="true" />
@@ -315,7 +315,7 @@ export function Canvas({
             </SortableContext>
 
             {blocks.length === 0 && (
-              <p className="grid min-h-[22rem] place-items-center px-6 text-center font-mono text-[0.68rem] uppercase tracking-[0.1em] text-ink/40">
+              <p className="grid min-h-[22rem] place-items-center px-6 text-center font-serif text-[1.6rem] tracking-[-0.03em] text-ink/35">
                 Drag a block here, or tap one in the list
               </p>
             )}

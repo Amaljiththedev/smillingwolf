@@ -23,8 +23,8 @@ export function NewSite({ base, disabledReason }: { base: string; disabledReason
         title={disabledReason ?? undefined}
         onClick={() => setOpen(true)}
         className={cn(
-          "inline-flex h-10 items-center gap-2 rounded-sw bg-coral px-4 text-[0.95rem] font-medium text-ink",
-          "transition-colors duration-200 hover:bg-peach disabled:cursor-not-allowed disabled:opacity-50",
+          "inline-flex h-11 items-center gap-2 rounded-xl bg-ink px-5 text-[0.92rem] text-white",
+          "transition-colors duration-200 hover:bg-[#2c322c] disabled:cursor-not-allowed disabled:opacity-40",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
         )}
       >
@@ -75,10 +75,10 @@ function NewSiteDialog({ base, onClose }: { base: string; onClose: () => void })
 
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-ink/40 p-4 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-      <form onSubmit={submit} className="w-full max-w-[28rem] rounded-2xl bg-white p-5 shadow-2xl">
+      <form onSubmit={submit} className="w-full max-w-[30rem] rounded-[1.75rem] bg-white p-6 shadow-2xl md:p-7">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 id={titleId} className="text-[1.15rem] font-medium tracking-[-0.01em] text-ink">
+            <h2 id={titleId} className="font-serif text-[1.9rem] font-normal leading-none tracking-[-0.035em] text-ink">
               New site
             </h2>
             <p className="mt-1 text-[0.82rem] leading-snug text-ink/60">Name the consultation. Its web address comes from the name.</p>
@@ -88,7 +88,7 @@ function NewSiteDialog({ base, onClose }: { base: string; onClose: () => void })
           </button>
         </div>
 
-        <label htmlFor={nameId} className="mt-5 block text-[0.8rem] font-medium text-ink">
+        <label htmlFor={nameId} className="mt-6 block text-[0.85rem] text-ink">
           Site name
         </label>
         <input
@@ -101,14 +101,14 @@ function NewSiteDialog({ base, onClose }: { base: string; onClose: () => void })
             setName(event.target.value);
             if (!slugEdited) setSlug(slugify(event.target.value));
           }}
-          className="mt-1.5 h-10 w-full rounded-sw border border-ink/20 px-3 text-[0.95rem] text-ink outline-none focus:border-ink"
+          className="mt-2 h-12 w-full rounded-xl bg-paper px-4 text-[0.95rem] text-ink outline-none focus:ring-2 focus:ring-ink/20"
         />
 
-        <label htmlFor={slugId} className="mt-4 block text-[0.8rem] font-medium text-ink">
+        <label htmlFor={slugId} className="mt-4 block text-[0.85rem] text-ink">
           Web address
         </label>
-        <div className="mt-1.5 flex h-10 items-center overflow-hidden rounded-sw border border-ink/20 focus-within:border-ink">
-          <span className="shrink-0 truncate border-r border-ink/10 bg-paper px-2.5 font-mono text-[0.76rem] leading-10 text-ink/55">{base.replace(/^https?:\/\//, "")}/</span>
+        <div className="mt-2 flex h-12 items-center overflow-hidden rounded-xl bg-paper focus-within:ring-2 focus-within:ring-ink/20">
+          <span className="shrink-0 truncate border-r border-ink/10 px-3 text-[0.82rem] leading-[3rem] text-ink/50">{base.replace(/^https?:\/\//, "")}/</span>
           <input
             id={slugId}
             value={slug}
@@ -118,7 +118,7 @@ function NewSiteDialog({ base, onClose }: { base: string; onClose: () => void })
               setSlugEdited(true);
               setSlug(event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
             }}
-            className="h-full min-w-0 flex-1 px-2.5 font-mono text-[0.85rem] text-ink outline-none"
+            className="h-full min-w-0 flex-1 bg-transparent px-3 text-[0.92rem] text-ink outline-none"
             aria-describedby={`${slugId}-hint`}
           />
         </div>
@@ -128,19 +128,19 @@ function NewSiteDialog({ base, onClose }: { base: string; onClose: () => void })
         </p>
 
         {error && (
-          <p role="alert" className="mt-3 rounded-sw bg-[#fdecea] px-3 py-2 text-[0.8rem] text-[#8c1d18]">
+          <p role="alert" className="mt-3 rounded-xl bg-coral/25 px-4 py-3 text-[0.85rem] text-ink">
             {error}
           </p>
         )}
 
         <div className="mt-5 flex gap-2">
-          <button type="button" onClick={onClose} disabled={pending} className="h-10 flex-1 rounded-sw border border-ink/15 text-[0.9rem] text-ink hover:bg-ink/5">
+          <button type="button" onClick={onClose} disabled={pending} className="h-12 flex-1 rounded-xl bg-paper text-[0.92rem] text-ink hover:bg-[#ece6e1]">
             Cancel
           </button>
           <button
             type="submit"
             disabled={!ready || pending}
-            className="h-10 flex-1 rounded-sw bg-ink text-[0.9rem] font-medium text-white hover:opacity-90 disabled:opacity-40"
+            className="h-12 flex-1 rounded-xl bg-ink text-[0.92rem] text-white hover:bg-[#2c322c] disabled:opacity-40"
           >
             {pending ? "Creating site" : "Create site"}
           </button>

@@ -1,6 +1,6 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { RedirectType, redirect } from "next/navigation";
 import { authenticate, clientAddress, createSession, destroySession, getSession } from "@/lib/auth";
 import { hit } from "@/lib/rate-limit";
 import { endAllSessions, isDemo } from "@/lib/wordpress";
@@ -33,12 +33,14 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
   if (!result.ok) return { error: result.error };
 
   await createSession(result.user, formData.get("remember") === "on");
-  redirect(next);
+  /* Replace the log-in page in the history, so Back after signing in does not show it again. */
+  redirect(next, RedirectType.replace);
 }
 
 export async function logout(): Promise<void> {
   await destroySession();
-  redirect("/login");
+  /* Replace, so Back from the log-in page does not land on the screen just left. */
+  redirect("/login", RedirectType.replace);
 }
 
 /** Ends this user's sessions on every device, then this one. */
@@ -52,5 +54,5 @@ export async function logoutEverywhere(): Promise<void> {
     }
   }
   await destroySession();
-  redirect("/login");
+  redirect("/login", RedirectType.replace);
 }

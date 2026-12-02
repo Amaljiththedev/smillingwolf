@@ -13,12 +13,11 @@ import {
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { Check, CloudOff, ExternalLink, Loader2, Plus, SlidersHorizontal } from "lucide-react";
-import { SiteNav } from "@/components/dashboard/site-nav";
+import { SiteNavExtra } from "@/components/dashboard/site-nav";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Canvas } from "@/components/builder/canvas";
 import { Inspector } from "@/components/builder/inspector";
 import { Palette } from "@/components/builder/palette";
-import { TopBar } from "@/components/builder/top-bar";
 import { Tour, useTourSeen } from "@/components/builder/tour";
 import { definitionFor } from "@/lib/blocks";
 import { publishPage, savePage, unpublishPage } from "@/lib/actions/pages";
@@ -146,7 +145,7 @@ function PublishControls({ site, server }: { site: Site; server: ServerSave }) {
           type="button"
           disabled={server.publishing}
           onClick={server.unpublish}
-          className="hidden h-8 rounded-sw border border-ink/15 px-2.5 text-[0.78rem] text-ink hover:bg-ink/5 disabled:opacity-50 xl:inline-flex xl:items-center"
+          className="hidden h-9 rounded-xl bg-paper px-3.5 text-[0.82rem] text-ink hover:bg-[#ece6e1] disabled:opacity-50 xl:inline-flex xl:items-center"
         >
           Unpublish
         </button>
@@ -156,7 +155,7 @@ function PublishControls({ site, server }: { site: Site; server: ServerSave }) {
         disabled={server.publishing}
         onClick={server.publish}
         title={live ? `Live since ${new Date(server.publishedAt!).toLocaleString()}` : `Put the page live at ${site.domain}`}
-        className="inline-flex h-8 items-center gap-1.5 rounded-sw bg-ink px-3 text-[0.8rem] font-medium text-white hover:opacity-90 disabled:opacity-50"
+        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-ink px-4 text-[0.85rem] text-white hover:bg-[#2c322c] disabled:opacity-50"
       >
         {server.publishing && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
         {live ? "Update live page" : "Publish"}
@@ -316,32 +315,28 @@ export function Editor({ site, session }: { site: Site; session: Pick<Session, "
       onDragEnd={onDragEnd}
       onDragCancel={() => setDraggingKind(null)}
     >
-      <TopBar session={session}>
-        <SiteNav
-          site={site}
-          extra={
-            site.stored ? (
-              <PublishControls site={site} server={server} />
-            ) : (
-              <span
-                title="Saved in this browser"
-                className={cn(
-                  "hidden shrink-0 items-center gap-1 rounded-full bg-lime/60 px-2 py-0.5 lg:inline-flex",
-                  "text-[0.72rem] text-ink/70",
-                )}
-              >
-                <Check className="size-3" aria-hidden="true" />
-                Saved
-              </span>
-            )
-          }
-        />
-      </TopBar>
+      {/* Save state and publish sit in the shared top bar (app/builder/[id]/(screens)/layout.tsx). */}
+      <SiteNavExtra>
+        {site.stored ? (
+          <PublishControls site={site} server={server} />
+        ) : (
+          <span
+            title="Saved in this browser"
+            className={cn(
+              "hidden shrink-0 items-center gap-1 rounded-lg bg-paper px-2.5 py-1 lg:inline-flex",
+              "text-[0.72rem] text-ink/70",
+            )}
+          >
+            <Check className="size-3" aria-hidden="true" />
+            Saved
+          </span>
+        )}
+      </SiteNavExtra>
 
-      <div className="flex h-[calc(100svh-3.5rem)] min-h-0">
+      <div className="flex h-[calc(100svh-3.5rem)] min-h-0 gap-3 bg-white p-3">
         <aside
           data-tour="palette"
-          className="hidden w-60 shrink-0 border-r border-ink/10 bg-white md:block"
+          className="hidden w-64 shrink-0 overflow-hidden rounded-[1.5rem] bg-paper md:block"
         >
           <Palette
             usedKinds={usedKinds}
@@ -351,7 +346,7 @@ export function Editor({ site, session }: { site: Site; session: Pick<Session, "
           />
         </aside>
 
-        <main data-tour="canvas" className="min-w-0 flex-1">
+        <main data-tour="canvas" className="min-w-0 flex-1 overflow-hidden rounded-[1.5rem]">
           <Canvas
             siteId={site.id}
             blocks={state.blocks}
@@ -373,7 +368,7 @@ export function Editor({ site, session }: { site: Site; session: Pick<Session, "
 
         <aside
           data-tour="inspector"
-          className="hidden w-80 shrink-0 border-l border-ink/10 bg-white lg:block"
+          className="hidden w-[21rem] shrink-0 overflow-hidden rounded-[1.5rem] bg-paper lg:block"
         >
           <Inspector
             block={selected}
@@ -399,7 +394,7 @@ export function Editor({ site, session }: { site: Site; session: Pick<Session, "
           type="button"
           data-tour="palette-mobile"
           onClick={() => setSheet("palette")}
-          className="inline-flex h-10 items-center gap-1.5 rounded-full bg-ink px-4 text-[0.85rem] font-medium text-white shadow-lg md:hidden"
+          className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-ink px-4 text-[0.88rem] text-white shadow-lg md:hidden"
         >
           <Plus className="size-4" aria-hidden="true" />
           Add block
@@ -408,7 +403,7 @@ export function Editor({ site, session }: { site: Site; session: Pick<Session, "
           type="button"
           data-tour="inspector-mobile"
           onClick={() => setSheet("inspector")}
-          className="inline-flex h-10 items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 text-[0.85rem] font-medium text-ink shadow-lg"
+          className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-paper px-4 text-[0.88rem] text-ink shadow-lg"
         >
           <SlidersHorizontal className="size-4" aria-hidden="true" />
           {selected

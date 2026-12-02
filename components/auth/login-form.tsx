@@ -22,7 +22,7 @@ function validate(email: string, password: string): Errors {
 }
 
 const inputClass =
-  "h-12 w-full rounded-sw border bg-white px-3.5 text-[1rem] text-ink placeholder:text-ink/40 transition-[border-color,box-shadow] duration-200 focus:outline-none focus:ring-2 focus:ring-ink/80 focus:ring-offset-1";
+  "h-12 w-full rounded-xl border bg-[#ffffff] px-4 text-[1rem] text-ink placeholder:text-ink/40 transition-[border-color,box-shadow] duration-200 focus:outline-none focus:ring-2 focus:ring-ink/70 focus:ring-offset-1 focus:ring-offset-cream";
 
 /*
   Log-in form. Submits to the login server action, which checks the password
@@ -154,7 +154,7 @@ export function LoginForm({ next = "/builder" }: { next?: string }) {
       <button
         type="submit"
         disabled={pending}
-        className="group mt-1 inline-flex h-12 items-center justify-center gap-2 rounded-sw bg-coral px-5 text-[1rem] font-medium text-ink transition-colors duration-300 hover:bg-peach focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-wait disabled:opacity-70"
+        className="group mt-1 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-ink px-5 text-[1rem] text-white transition-colors duration-300 hover:bg-[#2c322c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-wait disabled:opacity-70"
       >
         {pending ? "Signing in…" : "Log in"}
         {!pending && (
@@ -186,7 +186,7 @@ export function LoginForm({ next = "/builder" }: { next?: string }) {
         </AnimatePresence>
       </div>
 
-      <p className="flex gap-3 rounded-sw border border-ink/10 bg-paper p-3.5 text-[0.84rem] leading-snug text-ink/80">
+      <p className="flex gap-3 rounded-xl bg-paper p-4 text-[0.84rem] leading-snug text-ink/70">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <span>
           Use the account you were invited to, or the one your Smiling Wolf contact set up. After

@@ -4,7 +4,9 @@ import { Loader2, UserPlus } from "lucide-react";
 import { useId, useState, useTransition, type FormEvent } from "react";
 import { inviteToSite, removeFromSite } from "@/lib/actions/people";
 import type { Person } from "@/lib/wordpress";
+import { SCREEN } from "@/lib/layout";
 import { cn } from "@/lib/utils";
+import { Reveal } from "./charts";
 
 /*
   Who can open this site. Everyone listed can edit its page and read its
@@ -14,7 +16,7 @@ import { cn } from "@/lib/utils";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const inputClass =
-  "h-10 w-full rounded-sw border border-ink/20 bg-white px-3 text-[0.94rem] text-ink placeholder:text-ink/40 transition-[border-color,box-shadow] hover:border-ink/35 focus:outline-none focus:ring-2 focus:ring-ink/80 focus:ring-offset-1";
+  "h-12 w-full rounded-xl bg-[#ffffff] px-4 text-[0.95rem] text-ink placeholder:text-ink/40 transition-shadow focus:outline-none focus:ring-2 focus:ring-ink/20 disabled:opacity-60";
 
 type Notice = { tone: "ok" | "error"; text: string } | null;
 
@@ -79,136 +81,156 @@ export function People({
     });
   }
 
+  const initialOf = (person: Person) => (person.name || person.email).charAt(0).toUpperCase();
+
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:py-14">
-      <p className="font-mono text-[0.65rem] uppercase tracking-[0.1em] text-ink/55">People</p>
-      <h1 className="mt-2 text-[1.8rem] font-medium tracking-[-0.02em] text-ink">Who can open {siteName}</h1>
-      <p className="mt-2 max-w-prose text-[0.95rem] leading-relaxed text-ink/70">
-        Everyone here can edit this site&apos;s page and read its results. The Smiling Wolf team can always open it.
-      </p>
-
-      <form onSubmit={invite} noValidate className="mt-8 rounded-sw border border-ink/10 bg-white p-4 sm:p-5">
-        <h2 className="text-[1rem] font-medium text-ink">Invite someone</h2>
-        <p className="mt-1 text-[0.86rem] text-ink/65">
-          New people get an email with a link to choose their password. It works for 24 hours.
+    <div className={SCREEN}>
+      <Reveal>
+        <span className="inline-flex h-8 items-center rounded-lg bg-paper px-3 text-[0.8rem] text-ink">{siteName}</span>
+        <h1 className="mt-4 text-[clamp(2.6rem,5vw,4.2rem)] leading-[1] text-ink">People</h1>
+        <p className="mt-4 max-w-[38rem] text-[1rem] leading-[1.6] text-ink/60">
+          Everyone here can edit this site&apos;s page and read its results. The Smiling Wolf team can always open it.
         </p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={`${id}-email`} className="text-[0.86rem] font-medium text-ink">
-              Email
-            </label>
-            <input
-              id={`${id}-email`}
-              type="email"
-              inputMode="email"
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              placeholder="name@council.gov.uk"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              disabled={demo}
-              className={inputClass}
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={`${id}-name`} className="text-[0.86rem] font-medium text-ink">
-              Name <span className="font-normal text-ink/55">(optional)</span>
-            </label>
-            <input
-              id={`${id}-name`}
-              autoComplete="off"
-              value={name}
-              maxLength={80}
-              onChange={(event) => setName(event.target.value)}
-              disabled={demo}
-              className={inputClass}
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={pending || demo}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-sw bg-ink px-4 text-[0.9rem] font-medium text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {pending && removing === null ? (
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <UserPlus className="size-4" aria-hidden="true" />
-            )}
-            Invite
-          </button>
-        </div>
-        {demo && <p className="mt-3 text-[0.84rem] text-ink/65">Inviting people needs the WordPress back end. This is the demo copy.</p>}
-        <div aria-live="polite" className="mt-3 empty:hidden">
-          {notice && (
-            <p className="text-[0.88rem] text-ink">
-              <span
-                className={cn("mr-1.5 inline-block size-1.5 rounded-full align-middle", notice.tone === "ok" ? "bg-ink" : "bg-coral")}
-                aria-hidden="true"
-              />
-              {notice.text}
-            </p>
-          )}
-        </div>
-      </form>
+      </Reveal>
 
-      <section aria-labelledby={`${id}-list`} className="mt-8">
-        <h2 id={`${id}-list`} className="text-[1rem] font-medium text-ink">
-          {people.length === 1 ? "1 person" : `${people.length} people`}
-        </h2>
-        {people.length === 0 ? (
-          <p className="mt-3 text-[0.92rem] text-ink/65">Nobody outside the Smiling Wolf team yet.</p>
-        ) : (
-          <ul className="mt-3 divide-y divide-ink/10 rounded-sw border border-ink/10 bg-white">
-            {people.map((person) => (
-              <li key={person.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[0.94rem] font-medium text-ink">
-                    {person.name || person.email}
-                    {person.id === me && <span className="ml-2 font-normal text-ink/55">(you)</span>}
-                  </p>
-                  <p className="truncate text-[0.84rem] text-ink/65">{person.email}</p>
-                </div>
-                {person.pending && (
-                  <span className="rounded-full border border-ink/15 px-2 py-0.5 font-mono text-[0.62rem] uppercase tracking-[0.08em] text-ink/65">
-                    Invite sent
-                  </span>
+      <div className="mt-10 grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:items-start">
+        {/* Invite */}
+        <Reveal>
+          <form onSubmit={invite} noValidate className="rounded-[1.5rem] bg-paper p-6 md:p-8">
+            <h2 className="font-serif text-[1.9rem] leading-none tracking-[-0.035em] text-ink">Invite someone</h2>
+            <p className="mt-3 text-[0.92rem] leading-[1.55] text-ink/60">
+              New people get an email with a link to choose their password. It works for 24 hours.
+            </p>
+            <div className="mt-6 flex flex-col gap-4">
+              <div className="flex flex-col gap-2">
+                <label htmlFor={`${id}-email`} className="text-[0.88rem] text-ink">
+                  Email
+                </label>
+                <input
+                  id={`${id}-email`}
+                  type="email"
+                  inputMode="email"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder="name@council.gov.uk"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  disabled={demo}
+                  className={inputClass}
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <label htmlFor={`${id}-name`} className="text-[0.88rem] text-ink">
+                  Name <span className="text-ink/50">(optional)</span>
+                </label>
+                <input
+                  id={`${id}-name`}
+                  autoComplete="off"
+                  value={name}
+                  maxLength={80}
+                  onChange={(event) => setName(event.target.value)}
+                  disabled={demo}
+                  className={inputClass}
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={pending || demo}
+                className="mt-1 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-ink px-5 text-[0.95rem] text-white transition-colors hover:bg-[#2c322c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {pending && removing === null ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <UserPlus className="size-4" aria-hidden="true" />
                 )}
-                {person.id !== me &&
-                  !demo &&
-                  (confirming === person.id ? (
-                    <span className="flex items-center gap-2 text-[0.86rem]">
-                      <span className="text-ink/70">Remove access?</span>
-                      <button
-                        type="button"
-                        onClick={() => remove(person)}
-                        disabled={pending}
-                        className="rounded-sw bg-coral px-2.5 py-1 font-medium text-ink hover:bg-peach focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-60"
-                      >
-                        {removing === person.id ? "Removing…" : "Remove"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirming(null)}
-                        className="rounded-sw px-2 py-1 text-ink/70 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"
-                      >
-                        Cancel
-                      </button>
+                Send invite
+              </button>
+            </div>
+            {demo && (
+              <p className="mt-4 rounded-xl bg-white/70 px-4 py-3 text-[0.86rem] leading-snug text-ink/60">
+                Inviting people needs the WordPress back end. This is the demo copy.
+              </p>
+            )}
+            <div aria-live="polite" className="mt-4 empty:hidden">
+              {notice && (
+                <p className={cn("rounded-xl px-4 py-3 text-[0.9rem] text-ink", notice.tone === "ok" ? "bg-[#c2c698]/35" : "bg-coral/30")}>
+                  {notice.text}
+                </p>
+              )}
+            </div>
+          </form>
+        </Reveal>
+
+        {/* Who has access */}
+        <Reveal delay={0.08}>
+          <section aria-labelledby={`${id}-list`} className="rounded-[1.5rem] bg-paper p-6 md:p-8">
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 id={`${id}-list`} className="font-serif text-[1.9rem] leading-none tracking-[-0.035em] text-ink">
+                Who has access
+              </h2>
+              <span className="text-[0.88rem] tabular-nums text-ink/50">
+                {people.length === 1 ? "1 person" : `${people.length} people`}
+              </span>
+            </div>
+            {people.length === 0 ? (
+              <p className="mt-6 rounded-xl bg-white/70 px-5 py-10 text-center font-serif text-[1.4rem] tracking-[-0.03em] text-ink/40">
+                Nobody outside the Smiling Wolf team yet.
+              </p>
+            ) : (
+              <ul className="mt-6 flex flex-col gap-2">
+                {people.map((person) => (
+                  <li key={person.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-white px-4 py-3.5">
+                    <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-paper font-serif text-[1.2rem] text-ink">
+                      {initialOf(person)}
                     </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setConfirming(person.id)}
-                      className="rounded-sw px-2 py-1 text-[0.86rem] text-ink/65 underline decoration-ink/25 underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"
-                    >
-                      Remove
-                    </button>
-                  ))}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[0.95rem] text-ink">
+                        {person.name || person.email}
+                        {person.id === me && <span className="ml-2 text-ink/50">(you)</span>}
+                      </p>
+                      <p className="truncate text-[0.84rem] text-ink/55">{person.email}</p>
+                    </div>
+                    {person.pending && (
+                      <span className="rounded-lg bg-paper px-2.5 py-1 text-[0.78rem] text-ink/70">Invite sent</span>
+                    )}
+                    {person.id !== me &&
+                      !demo &&
+                      (confirming === person.id ? (
+                        <span className="flex items-center gap-2 text-[0.86rem]">
+                          <span className="text-ink/60">Remove access?</span>
+                          <button
+                            type="button"
+                            onClick={() => remove(person)}
+                            disabled={pending}
+                            className="h-9 rounded-xl bg-ink px-3.5 text-white hover:bg-[#2c322c] focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-60"
+                          >
+                            {removing === person.id ? "Removing…" : "Remove"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirming(null)}
+                            className="h-9 rounded-xl bg-paper px-3 text-ink/70 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"
+                          >
+                            Cancel
+                          </button>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirming(person.id)}
+                          className="h-9 rounded-xl bg-paper px-3.5 text-[0.86rem] text-ink/70 transition-colors hover:bg-[#ff8c88]/40 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"
+                        >
+                          Remove
+                        </button>
+                      ))}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </Reveal>
+      </div>
     </div>
   );
 }

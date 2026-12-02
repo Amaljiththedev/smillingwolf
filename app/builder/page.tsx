@@ -2,54 +2,58 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { NewSite } from "@/components/builder/new-site";
+import { SiteThumbnail } from "@/components/builder/site-thumbnail";
 import { TopBar } from "@/components/builder/top-bar";
 import { getSession } from "@/lib/auth";
 import { listSites, publicBase } from "@/lib/site-directory";
 import type { Site } from "@/lib/sites";
 import { isDemo } from "@/lib/wordpress";
+import { SCREEN } from "@/lib/layout";
 import { cn } from "@/lib/utils";
 
 export const instant = false;
 
-/* One card per consultation site. Clicking through opens the editor. */
+/* One card per consultation site: a live preview of its page, then its name and status. */
 function SiteCard({ site }: { site: Site }) {
   const live = site.status === "live";
   return (
     <Link
       href={`/builder/${site.id}`}
       className={cn(
-        "group flex flex-col gap-4 rounded-sw border border-ink/10 bg-white p-4 text-left",
-        "transition-[border-color,box-shadow] duration-200 hover:border-ink/25",
-        "hover:shadow-[0_12px_30px_-18px_rgba(19,23,19,0.4)]",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+        "group flex h-full flex-col rounded-[1.75rem] bg-paper p-2.5 text-left",
+        "transition-[box-shadow,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        "hover:-translate-y-1 hover:shadow-[0_30px_60px_-36px_rgba(19,23,19,0.55)]",
+        "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink",
       )}
     >
-      {/* Brand swatch strip */}
-      <span
-        aria-hidden="true"
-        className="h-14 w-full rounded-[3px] border border-ink/5"
-        style={{ backgroundColor: site.brand.accent }}
-      />
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <div className="flex items-center gap-2">
-          <h2 className="min-w-0 truncate text-[1.05rem] font-medium tracking-[-0.01em] text-ink">
+      <SiteThumbnail site={site} />
+      <div className="flex min-w-0 flex-1 flex-col gap-2 px-3 pb-3 pt-4">
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="min-w-0 truncate font-serif text-[1.65rem] leading-[1.05] tracking-[-0.035em] text-ink">
             {site.name}
           </h2>
           <span
             className={cn(
-              "shrink-0 rounded-full px-2 py-0.5 font-mono text-[0.58rem] uppercase tracking-[0.1em]",
-              live ? "bg-lime text-ink" : "border border-ink/15 text-ink/60",
+              "mt-1 inline-flex h-6 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[0.75rem]",
+              live ? "bg-ink text-white" : "bg-white text-ink/65",
             )}
           >
-            {site.status}
+            <span aria-hidden="true" className={cn("size-1.5 rounded-full", live ? "bg-[#c2c698]" : "bg-ink/30")} />
+            {live ? "Live" : "Draft"}
           </span>
         </div>
-        <p className="truncate font-mono text-[0.68rem] text-ink/55">{site.domain}</p>
-        <p className="text-[0.8rem] text-ink/60">
-          {site.stored
-            ? "Saved in WordPress"
-            : `${site.blocks.length} ${site.blocks.length === 1 ? "block" : "blocks"} · example`}{" "}
-          · edited {site.updatedAt}
+        <p className="truncate text-[0.85rem] text-ink/55">{site.domain}</p>
+        <p className="mt-auto flex items-center justify-between gap-3 pt-2 text-[0.82rem] text-ink/50">
+          <span>
+            {site.stored
+              ? "Saved in WordPress"
+              : `${site.blocks.length} ${site.blocks.length === 1 ? "block" : "blocks"} · example`}
+            {" · "}edited {site.updatedAt}
+          </span>
+          <ArrowUpRight
+            className="size-4 shrink-0 text-ink/30 transition-[color,transform] duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink"
+            aria-hidden="true"
+          />
         </p>
       </div>
     </Link>
@@ -65,15 +69,17 @@ export default async function BuilderHome() {
     <>
       <TopBar session={session} />
 
-      <main className="mx-auto w-full max-w-[72rem] px-4 py-8 min-[810px]:px-6 md:py-10">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+      <main className={SCREEN}>
+        <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <p className="font-mono text-[0.68rem] uppercase tracking-[0.1em] text-ink/55">
+            <span className="inline-flex h-8 items-center rounded-lg bg-paper px-3 text-[0.8rem] text-ink">
               Your consultations
+            </span>
+            <h1 className="mt-4 text-[clamp(2.6rem,5vw,4.2rem)] leading-[1] text-ink">Sites</h1>
+            <p className="mt-4 text-[1rem] text-ink/60">
+              {sites.length === 1 ? "1 consultation site" : `${sites.length} consultation sites`}. Open one to edit its page and read
+              its results.
             </p>
-            <h1 className="mt-2 text-[clamp(1.6rem,3vw,2.1rem)] font-medium leading-[1.1] tracking-[-0.02em]">
-              Sites
-            </h1>
           </div>
           <NewSite
             base={base}
@@ -82,20 +88,21 @@ export default async function BuilderHome() {
         </div>
 
         {error && (
-          <p role="alert" className="mt-6 rounded-sw bg-[#fdecea] px-3 py-2 text-[0.85rem] text-[#8c1d18]">
+          <p role="alert" className="mt-6 rounded-xl bg-coral/25 px-4 py-3 text-[0.9rem] text-ink">
             {error} Showing the example sites only.
           </p>
         )}
 
-        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {sites.map((site) => (
-            <SiteCard key={site.id} site={site} />
+            <li key={site.id}>
+              <SiteCard site={site} />
+            </li>
           ))}
-        </div>
+        </ul>
 
-        <p className="mt-8 flex items-center gap-2 font-mono text-[0.65rem] uppercase tracking-[0.1em] text-ink/45">
-          <ArrowUpRight className="size-3.5" aria-hidden="true" />
-          {isDemo() ? "Example sites · connect WordPress to create your own" : "New sites are saved in WordPress · example sites stay in this browser"}
+        <p className="mt-10 text-[0.85rem] text-ink/45">
+          {isDemo() ? "Example sites. Connect WordPress to create your own." : "New sites are saved in WordPress. Example sites stay in this browser."}
         </p>
       </main>
     </>

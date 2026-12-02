@@ -1,7 +1,5 @@
 import { notFound } from "next/navigation";
-import { TopBar } from "@/components/builder/top-bar";
 import { People } from "@/components/dashboard/people";
-import { SiteNav } from "@/components/dashboard/site-nav";
 import { WordPressNotice } from "@/components/dashboard/wordpress-notice";
 import { requireSite } from "@/lib/site-access";
 import { WordPressError, isDemo, listPeople, type Person } from "@/lib/wordpress";
@@ -24,10 +22,7 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
 
   return (
     <>
-      <TopBar session={session}>
-        <SiteNav site={site} />
-      </TopBar>
-      <main className="min-h-[calc(100svh-3.5rem)] bg-paper">
+      <main className="min-h-[calc(100svh-3.5rem)] bg-white">
         {people ? (
           <People siteId={site.id} siteName={site.name} me={session.uid} initial={people} demo={isDemo()} />
         ) : (

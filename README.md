@@ -58,7 +58,8 @@ CI (`.github/workflows/ci.yml`) runs all of these, plus `npm audit`, on every pu
 | `lib/site-directory.ts` | Finds sites: example sites plus every scheme in WordPress. |
 | `lib/site-access.ts` | The one gate every site screen, route and action goes through. |
 | `lib/authz.ts` | Who may open or create what (pure, tested). |
-| `lib/session.ts` | Signed session token (pure, tested; also used by middleware). |
+| `lib/session.ts` | Signed session token (pure, tested; also used by proxy.ts). |
+| `proxy.ts`, `lib/csp.ts` | Per-request CSP nonce, and the first sign-in check for /builder. |
 
 ## Security model
 
@@ -90,7 +91,7 @@ version) ends the session at once. If WordPress cannot be reached, the check fai
 they are an administrator of in WordPress, and the site they create is added to that list. Every
 page, download, upload, server action and plan image checks access through `lib/site-access.ts`
 before loading anything, and a site you cannot open looks the same as one that does not exist.
-Middleware only checks the cookie signature; the real check is in the pages and actions.
+The proxy (`proxy.ts`) only checks the cookie signature; the real check is in the pages and actions.
 
 **Requests.** Server actions get Next.js's own origin check; the upload route checks `Origin`
 itself against `APP_URL` (or the request's `Host`), never against `X-Forwarded-Host`, which a
@@ -98,16 +99,24 @@ non-browser client can forge. The session cookie is `SameSite=Lax`, so it is not
 cross-site POSTs either. Uploads are checked by type, size and first bytes (no SVG). CSV
 downloads defuse spreadsheet formulas. The image proxies only fetch from the configured WordPress.
 
-**Headers.** Content Security Policy (scripts only from this app; inline scripts allowed for now,
-nonces are a later step), `frame-ancestors 'none'`, `nosniff`, a strict referrer policy, a locked
-down Permissions-Policy, and HSTS in production. Every response gets them, including redirects,
-404s, downloads and static files, and `X-Powered-By` is off (`tests/headers-and-origin.test.ts`).
-Images served from the app's own address (plan drawings, which may be SVG) get a stricter policy
-instead: no scripts, sandboxed, so an SVG opened on its own cannot act as the signed-in user.
+**Headers.** `frame-ancestors 'none'`, `nosniff`, a strict referrer policy, a locked down
+Permissions-Policy, and HSTS in production, on every response, including redirects, 404s,
+downloads and static files; `X-Powered-By` is off (`next.config.ts`).
+
+**Content Security Policy.** `proxy.ts` sets it per request (policy in `lib/csp.ts`): scripts
+run only with that request's nonce, or when loaded by a script that has it (`'strict-dynamic'`),
+so injected inline scripts and event handlers are blocked. Next.js reads the nonce from the
+request and adds it to its own scripts. Styles still allow inline (MapLibre and Framer Motion
+set inline styles). A prerendered page has no nonce, so the root layout renders every page per
+request (`instant = false` plus `connection()`); `loading.tsx` screens show while WordPress
+answers. Build output (`/_next/static`) and the favicon skip the proxy and get no CSP; they never
+run as a page. Images served from the app's own address (plan drawings, which may be SVG) get a
+stricter policy instead: no scripts, sandboxed, so an SVG opened on its own cannot act as the
+signed-in user. Tests: `tests/headers-and-origin.test.ts`.
 
 ## Known gaps
 
 - Public survey and map-comment submissions from published pages are not wired yet; the
   plugin's public comment route already rate-limits per visitor.
 - The in-app rate limit is per server instance; WordPress's lockout is the shared one.
-- CSP still allows inline scripts.
+- CSP still allows inline styles.

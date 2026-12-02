@@ -8,7 +8,7 @@ import { useIntroPlaying } from "@/components/intro/intro-provider";
 import { useNavScroll } from "@/hooks/use-nav-scroll";
 import { PRODUCT } from "@/lib/brand";
 import { EASE_IN_OUT, EASE_OUT, NAV_TIMING } from "@/lib/motion";
-import { NAV_CTA, NAV_HEIGHT, NAV_LINKS, NAV_LOGIN } from "@/lib/navigation";
+import { NAV_CTA, NAV_HEIGHT, NAV_LINKS, accountLink } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { MenuToggle } from "./menu-toggle";
 import { MobileMenu } from "./mobile-menu";
@@ -20,8 +20,10 @@ const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2
   scroll up, and gains a white background once the page has moved.
   Desktop (lg+): inline links with a sliding underline and a coral CTA.
   Below lg: a menu button that opens a full-screen menu.
+  signedIn swaps "Log in" for "Open builder".
 */
-export function Navbar() {
+export function Navbar({ signedIn = false }: { signedIn?: boolean }) {
+  const account = accountLink(signedIn);
   const introPlaying = useIntroPlaying();
   const reduce = useReducedMotion() ?? false;
   const lenis = useLenis();
@@ -129,13 +131,13 @@ export function Navbar() {
             </nav>
 
             <div className="flex items-center gap-2.5">
-              {/* Log in */}
+              {/* Log in, or back to the builder when signed in */}
               <motion.div {...arrive(NAV_LINKS.length + 1)} className="hidden sm:block">
                 <Link
-                  href={NAV_LOGIN.href}
+                  href={account.href}
                   className="inline-flex h-10 items-center gap-1.5 rounded-sw border border-ink/15 bg-white/60 px-4 text-[0.94rem] text-ink transition-colors duration-300 hover:border-ink/30 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 >
-                  {NAV_LOGIN.label}
+                  {account.label}
                 </Link>
               </motion.div>
 
@@ -166,7 +168,7 @@ export function Navbar() {
         </div>
       </motion.header>
 
-      <MobileMenu id={menuId} open={open} onClose={close} onNavigate={navigate} />
+      <MobileMenu id={menuId} open={open} onClose={close} onNavigate={navigate} signedIn={signedIn} />
     </>
   );
 }

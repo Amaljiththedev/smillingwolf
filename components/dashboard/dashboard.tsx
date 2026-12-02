@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { motion, useInView, useReducedMotion, AnimatePresence } from "framer-motion";
+import { animate, motion, useInView, useReducedMotion, AnimatePresence } from "framer-motion";
 import { ArrowRight, ChevronRight, Download, FileText, Inbox, Loader2, MessageSquareText } from "lucide-react";
-import { useId, useRef, useState, useTransition } from "react";
-import { Odometer } from "@/components/ui/odometer";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { loadDashboard } from "@/lib/actions/dashboard";
 import {
   DOWNLOADS,
@@ -16,8 +15,10 @@ import {
   type Range,
   type ScaleKey,
 } from "@/lib/consultation";
+import { SCREEN } from "@/lib/layout";
 import { EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { Aura } from "@/components/landing/aura";
 import { CommentsMap } from "./comments-map";
 import { AreaChart, BarRow, Card, DataTable, Legend, Reveal, StackedRow, fmt } from "./charts";
 
@@ -88,13 +89,13 @@ export function Dashboard({ siteId, initial, note }: { siteId: string; initial: 
   const showSupport = data.support.proposals.some((p) => p.total > 0);
 
   return (
-    <div className="mx-auto w-full max-w-[90rem] px-4 pb-24 pt-8 min-[810px]:px-6 lg:pt-12">
+    <div className={SCREEN}>
       {/* Heading and filters */}
       <Reveal>
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <p className="font-mono text-[0.65rem] uppercase tracking-[0.1em] text-ink/55">Consultation results</p>
-            <h1 className="mt-2 text-[clamp(1.9rem,3.6vw,3rem)] font-medium leading-[1.02] tracking-[-0.03em] text-ink">
+            <span className="inline-flex h-8 items-center rounded-lg bg-paper px-3 text-[0.8rem] text-ink">Consultation results</span>
+            <h1 className="mt-4 text-balance text-[clamp(2.6rem,5vw,4.2rem)] leading-[1] text-ink">
               {data.site.name}
             </h1>
           </div>
@@ -102,7 +103,7 @@ export function Dashboard({ siteId, initial, note }: { siteId: string; initial: 
             <ExportMenu base={base} range={range} />
             <Link
               href={`${base}/report${query(range)}`}
-              className="inline-flex h-9 items-center gap-1.5 rounded-sw bg-ink px-3.5 text-[0.85rem] text-white transition-opacity duration-200 hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-ink px-5 text-[0.92rem] text-white transition-colors duration-200 hover:bg-[#2c322c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
             >
               <FileText className="size-3.5" aria-hidden="true" />
               Report
@@ -110,8 +111,8 @@ export function Dashboard({ siteId, initial, note }: { siteId: string; initial: 
           </div>
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center gap-3 border-y border-ink/10 py-3">
-          <div role="group" aria-label="Date range" className="flex flex-wrap gap-0.5 rounded-sw border border-ink/10 bg-white p-0.5">
+        <div className="mt-8 flex flex-wrap items-center gap-3">
+          <div role="group" aria-label="Date range" className="flex flex-wrap gap-0.5 rounded-xl bg-paper p-1">
             {PRESETS.map((p) => (
               <button
                 key={p.key}
@@ -119,7 +120,7 @@ export function Dashboard({ siteId, initial, note }: { siteId: string; initial: 
                 aria-pressed={preset === p.key}
                 onClick={() => choosePreset(p.key)}
                 className={cn(
-                  "relative rounded-[3px] px-2.5 py-1 text-[0.8rem] transition-colors duration-200",
+                  "relative rounded-lg px-3.5 py-1.5 text-[0.85rem] transition-colors duration-200",
                   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
                   preset === p.key ? "text-white" : "text-ink/65 hover:text-ink",
                 )}
@@ -128,7 +129,7 @@ export function Dashboard({ siteId, initial, note }: { siteId: string; initial: 
                   <motion.span
                     layoutId="range-pill"
                     aria-hidden="true"
-                    className="absolute inset-0 rounded-[3px] bg-ink"
+                    className="absolute inset-0 rounded-lg bg-ink"
                     transition={{ type: "spring", stiffness: 420, damping: 36 }}
                   />
                 )}
@@ -156,7 +157,7 @@ export function Dashboard({ siteId, initial, note }: { siteId: string; initial: 
                 <DateField name="to" label="To" defaultValue={range.to} />
                 <button
                   type="submit"
-                  className="h-8 rounded-sw border border-ink/15 px-3 text-[0.8rem] text-ink transition-colors hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  className="h-9 rounded-xl bg-ink px-4 text-[0.85rem] text-white transition-colors hover:bg-[#2c322c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 >
                   Apply
                 </button>
@@ -164,7 +165,7 @@ export function Dashboard({ siteId, initial, note }: { siteId: string; initial: 
             )}
           </AnimatePresence>
 
-          <span aria-live="polite" className="ml-auto flex items-center gap-1.5 font-mono text-[0.6rem] uppercase tracking-[0.1em] text-ink/55">
+          <span aria-live="polite" className="ml-auto flex items-center gap-1.5 text-[0.85rem] text-ink/55">
             {pending ? (
               <>
                 <Loader2 className="size-3 animate-spin" aria-hidden="true" /> Updating
@@ -178,64 +179,65 @@ export function Dashboard({ siteId, initial, note }: { siteId: string; initial: 
         </div>
 
         {note && (
-          <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-ink/10 bg-white px-3 py-1 text-[0.78rem] text-ink/65">
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-yellow ring-1 ring-ink/20" />
+          <p className="mt-4 inline-flex items-center gap-2 rounded-xl bg-paper px-3.5 py-2 text-[0.82rem] text-ink/65">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-coral" />
             {note}
           </p>
         )}
         {error && (
-          <p role="alert" className="mt-4 rounded-sw border border-coral bg-coral/15 px-3 py-2 text-[0.85rem] text-ink">
+          <p role="alert" className="mt-4 rounded-xl bg-coral/25 px-4 py-3 text-[0.88rem] text-ink">
             {error}
           </p>
         )}
       </Reveal>
 
       <div className={cn("transition-opacity duration-300", pending && "opacity-60")}>
-        {/* 1. Headline numbers */}
-        <div className={cn("mt-6 grid grid-cols-2 gap-3 md:grid-cols-4", s.signups !== null && "xl:grid-cols-5")}>
-          <Tile label="Responses" value={s.responses} colour="bg-lime" index={0} />
-          {s.support_pct !== null ? (
-            <Tile label="Support the plans" value={s.support_pct} suffix="%" colour="bg-blue" index={1} />
-          ) : (
-            <Tile label="Written answers" value={s.written} colour="bg-blue" index={1} />
-          )}
-          <Tile
-            label={data.site.place === "plan" ? "Comments on the plan" : "Map comments"}
-            value={s.comments}
-            colour="bg-peach"
-            index={2}
-          />
-          <Tile label="Quick reactions" value={s.reactions} colour="bg-lilac" index={3} />
-          {s.signups !== null && (
-            <Tile
-              label="Signed up for updates"
-              value={s.signups}
-              colour="bg-yellow"
-              index={4}
-              className="col-span-2 md:col-span-4 xl:col-span-1"
-            />
-          )}
-        </div>
+        {/* 1. Headline numbers: responses large, the rest on glass, over a colour field. */}
+        <Reveal>
+          <Aura tone="lagoon" className="mt-8 rounded-[2rem] p-3 md:p-4">
+            <div className="grid gap-3 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)]">
+              <Tile label="Responses" value={s.responses} index={0} large />
+              <div className="grid grid-cols-2 gap-3">
+                {s.support_pct !== null ? (
+                  <Tile label="Support the plans" value={s.support_pct} suffix="%" index={1} />
+                ) : (
+                  <Tile label="Written answers" value={s.written} index={1} />
+                )}
+                <Tile
+                  label={data.site.place === "plan" ? "Comments on the plan" : "Map comments"}
+                  value={s.comments}
+                  index={2}
+                />
+                <Tile label="Quick reactions" value={s.reactions} index={3} />
+                {s.signups !== null ? (
+                  <Tile label="Signed up for updates" value={s.signups} index={4} />
+                ) : (
+                  <Tile label="Waiting for review" value={s.pending_comments} index={4} />
+                )}
+              </div>
+            </div>
+          </Aura>
+        </Reveal>
 
         {/* 2. Anything waiting on the team */}
         {s.pending_comments > 0 && (
           <Reveal>
             <Link
               href={`${base}/moderate`}
-              className="mt-3 flex items-center gap-3 rounded-sw border border-coral bg-coral/15 px-4 py-3 text-[0.88rem] text-ink transition-colors hover:bg-coral/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              className="group mt-3 flex items-center gap-4 rounded-[1.5rem] bg-ink px-5 py-4 text-[0.95rem] text-white transition-colors hover:bg-[#2c322c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:px-6"
             >
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-coral">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10">
                 <Inbox className="size-4" aria-hidden="true" />
               </span>
               <span className="min-w-0">
-                <span className="font-medium">
+                <span>
                   {fmt.format(s.pending_comments)} {s.pending_comments === 1 ? "comment" : "comments"} waiting for review
                 </span>
-                <span className="hidden text-ink/65 sm:inline"> before they show on the site</span>
+                <span className="hidden text-white/60 sm:inline"> before they show on the site</span>
               </span>
-              <span className="ml-auto inline-flex shrink-0 items-center gap-1 font-medium">
+              <span className="ml-auto inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-white px-4 text-[0.88rem] text-ink">
                 Review
-                <ArrowRight className="size-4" aria-hidden="true" />
+                <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden="true" />
               </span>
             </Link>
           </Reveal>
@@ -315,7 +317,7 @@ export function Dashboard({ siteId, initial, note }: { siteId: string; initial: 
           {showSupport && <TimelineCard data={data} className="lg:col-span-2 xl:col-span-1" />}
         </div>
 
-        <p className="mt-8 font-mono text-[0.6rem] uppercase tracking-[0.1em] text-ink/45">
+        <p className="mt-10 text-[0.82rem] text-ink/45">
           Example data. Answers come from the scheme&apos;s questionnaire in WordPress and update as people respond.
         </p>
       </div>
@@ -369,9 +371,9 @@ function TimelineCard({ data, className }: { data: DashboardData; className?: st
 function SectionHeading({ children }: { children: React.ReactNode }) {
   return (
     <Reveal>
-      <h2 className="mb-4 mt-14 flex items-center gap-3 font-mono text-[0.65rem] uppercase tracking-[0.1em] text-ink/55">
+      <h2 className="mb-5 mt-16 flex items-end gap-4 font-serif text-[clamp(2rem,3.4vw,2.8rem)] font-normal leading-none tracking-[-0.035em] text-ink">
         {children}
-        <span aria-hidden="true" className="h-px flex-1 bg-ink/10" />
+        <span aria-hidden="true" className="mb-2 h-px flex-1 bg-ink/10" />
       </h2>
     </Reveal>
   );
@@ -389,7 +391,7 @@ function DateField({ name, label, defaultValue }: { name: string; label: string;
         type="date"
         name={name}
         defaultValue={defaultValue}
-        className="h-8 rounded-sw border border-ink/15 bg-white px-2 text-[0.8rem] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
+        className="h-9 rounded-xl border border-ink/10 bg-[#ffffff] px-3 text-[0.85rem] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
       />
     </label>
   );
@@ -409,7 +411,7 @@ function ExportMenu({ base, range }: { base: string; range: Range }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-9 items-center gap-1.5 rounded-sw border border-ink/15 bg-white px-3.5 text-[0.85rem] text-ink transition-colors duration-200 hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        className="inline-flex h-11 items-center gap-2 rounded-xl bg-paper px-5 text-[0.92rem] text-ink transition-colors duration-200 hover:bg-[#ece6e1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
       >
         <Download className="size-3.5" aria-hidden="true" />
         Download CSV
@@ -421,7 +423,7 @@ function ExportMenu({ base, range }: { base: string; range: Range }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.98 }}
             transition={{ duration: 0.18, ease: EASE_OUT }}
-            className="absolute right-0 z-30 mt-1.5 w-64 origin-top-right rounded-sw border border-ink/10 bg-white p-1 shadow-[0_18px_40px_-20px_rgba(19,23,19,0.45)]"
+            className="absolute right-0 z-30 mt-2 w-72 origin-top-right rounded-2xl bg-white p-1.5 shadow-[0_24px_50px_-20px_rgba(19,23,19,0.45)] ring-1 ring-ink/5"
           >
             {items.map((item) => (
               <li key={item.type}>
@@ -429,7 +431,7 @@ function ExportMenu({ base, range }: { base: string; range: Range }) {
                   href={`${base}/export/${item.type}${query(range)}`}
                   download
                   onClick={() => setOpen(false)}
-                  className="block rounded-[3px] px-2.5 py-2 text-[0.85rem] text-ink transition-colors hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-ink"
+                  className="block rounded-xl px-3 py-2.5 text-[0.88rem] text-ink transition-colors hover:bg-paper focus-visible:outline-2 focus-visible:outline-ink"
                 >
                   <span className="block">{item.label}</span>
                   <span className="block text-[0.72rem] text-ink/50">{item.note}</span>
@@ -447,18 +449,14 @@ function Tile({
   label,
   value,
   suffix,
-  colour,
   index,
-  footer,
-  className,
+  large = false,
 }: {
   label: string;
   value: number;
   suffix?: string;
-  colour: string;
   index: number;
-  footer?: React.ReactNode;
-  className?: string;
+  large?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.5 });
@@ -466,21 +464,46 @@ function Tile({
   return (
     <motion.div
       ref={ref}
-      initial={reduce ? false : { opacity: 0, y: 20, scale: 0.97 }}
-      animate={inView || reduce ? { opacity: 1, y: 0, scale: 1 } : undefined}
-      transition={{ duration: 0.6, ease: EASE_OUT, delay: 0.06 * index }}
-      whileHover={reduce ? undefined : { y: -3 }}
-      className={cn("flex min-h-[7rem] flex-col justify-between rounded-sw p-4", colour, className)}
+      initial={false}
+      className={cn(
+        "flex flex-col justify-between rounded-[1.4rem] border border-white/20 bg-white/15 p-5 text-white backdrop-blur-md md:p-6",
+        large ? "min-h-[15rem]" : "min-h-[8.5rem]",
+      )}
     >
-      <p className="font-mono text-[0.6rem] uppercase tracking-[0.1em] text-ink/65">{label}</p>
-      <div>
-        <p className="font-medium leading-none tracking-[-0.03em] text-ink">
-          <Odometer value={value} size={36} run={inView || !!reduce} suffix={suffix} delay={0.15 + 0.06 * index} />
-        </p>
-        {footer && <p className="mt-2 text-[0.78rem] text-ink/70">{footer}</p>}
-      </div>
+      <p className="text-[0.88rem] text-white/80">{label}</p>
+      <p
+        className={cn("font-serif leading-none tracking-[-0.035em] tabular-nums", large ? "text-[6rem]" : "text-[3.25rem]")}
+        aria-label={`${fmt.format(value)}${suffix ?? ""}`}
+      >
+        <span aria-hidden="true">
+          <CountUp value={value} run={inView || !!reduce} instant={!!reduce} delay={0.15 + 0.06 * index} />
+          {suffix}
+        </span>
+      </p>
     </motion.div>
   );
+}
+
+/** Counts up to the value once it is on screen, and eases to new values when the dates change. */
+function CountUp({ value, run, instant, delay }: { value: number; run: boolean; instant: boolean; delay: number }) {
+  /* Starts at the real value (no count-up from zero on arrival); eases only when the value changes. */
+  const [shown, setShown] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    if (!run || instant) return;
+    const controls = animate(from.current, value, {
+      duration: 1.4,
+      delay: 0,
+      ease: [0.22, 1, 0.36, 1],
+      onUpdate: (latest) => {
+        from.current = latest;
+        setShown(Math.round(latest));
+      },
+    });
+    return () => controls.stop();
+  }, [value, run, instant, delay]);
+  /* With reduced motion the real value shows straight away. */
+  return <>{fmt.format(instant ? value : shown)}</>;
 }
 
 /** The answer most people gave, for the one-line summary in the list. */
@@ -539,9 +562,9 @@ function QuestionnaireCard({ questions }: { questions: Question[] }) {
 
   return (
     <Reveal>
-      <section aria-labelledby={headingId} className="overflow-hidden rounded-sw border border-ink/10 bg-white">
-        <header className="border-b border-ink/10 px-4 py-3.5 md:px-5">
-          <h2 id={headingId} className="text-[1.05rem] font-medium leading-tight tracking-[-0.01em] text-ink">
+      <section aria-labelledby={headingId} className="overflow-hidden rounded-[1.5rem] bg-paper">
+        <header className="border-b border-ink/10 px-5 py-5 md:px-6">
+          <h2 id={headingId} className="font-serif text-[1.65rem] font-normal leading-none tracking-[-0.03em] text-ink">
             {questions.length} questions
           </h2>
           <p className="mt-1 text-[0.78rem] text-ink/55">
@@ -554,7 +577,7 @@ function QuestionnaireCard({ questions }: { questions: Question[] }) {
             {groups.map(([label, list]) => (
               <div key={label || "all"}>
                 {label && (
-                  <p className="sticky top-0 z-10 border-b border-ink/5 bg-white/95 px-4 pb-1.5 pt-3 font-mono text-[0.58rem] uppercase tracking-[0.12em] text-ink/45 backdrop-blur md:px-5">
+                  <p className="sticky top-0 z-10 border-b border-ink/5 bg-paper/95 px-5 pb-2 pt-3.5 text-[0.78rem] text-ink/50 backdrop-blur md:px-6">
                     {label}
                   </p>
                 )}
@@ -573,8 +596,8 @@ function QuestionnaireCard({ questions }: { questions: Question[] }) {
                           className={cn(
                             "relative flex w-full items-start gap-3 px-4 py-3 text-left transition-colors duration-150 md:px-5",
                             "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink",
-                            active ? "lg:bg-paper" : "hover:bg-paper/60",
-                            here && "bg-paper/60",
+                            active ? "lg:bg-white" : "hover:bg-white/60",
+                            here && "bg-white/60",
                           )}
                         >
                           {active && (
@@ -614,7 +637,7 @@ function QuestionnaireCard({ questions }: { questions: Question[] }) {
                           />
                         </button>
                         {here && (
-                          <div className="border-t border-ink/10 bg-paper/40 px-4 py-4 md:px-5 lg:hidden">
+                          <div className="border-t border-ink/10 bg-white/50 px-5 py-4 md:px-6 lg:hidden">
                             <QuestionDetail key={q.key} question={q} />
                           </div>
                         )}
@@ -626,14 +649,14 @@ function QuestionnaireCard({ questions }: { questions: Question[] }) {
             ))}
           </div>
 
-          <div id={detailId} aria-live="polite" className="hidden lg:block">
+          <div id={detailId} aria-live="polite" className="hidden bg-white lg:block">
             {shown && (
               <motion.div
                 key={shown.key}
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.2, ease: EASE_OUT }}
-                className="p-5 xl:p-6"
+                className="p-6 xl:p-8"
               >
                 <QuestionDetail question={shown} wide />
               </motion.div>
@@ -662,13 +685,13 @@ function QuestionDetail({ question: q, wide = false }: { question: Question; wid
             type="button"
             aria-pressed={asTable}
             onClick={() => setAsTable((v) => !v)}
-            className="rounded-[3px] border border-ink/15 px-2 py-0.5 text-[0.72rem] text-ink/70 transition-colors hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
+            className="rounded-lg bg-paper px-3 py-1 text-[0.78rem] text-ink/70 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
           >
             {asTable ? "Chart" : "Table"}
           </button>
         )}
       </div>
-      {wide && <h3 className="mt-2 text-[1.15rem] font-medium leading-snug tracking-[-0.01em] text-ink">{q.text}</h3>}
+      {wide && <h3 className="mt-3 font-serif text-[1.6rem] font-normal leading-[1.1] tracking-[-0.03em] text-ink">{q.text}</h3>}
       {q.hint && <p className="mt-1 text-[0.8rem] text-ink/55">{q.hint}</p>}
 
       <div className="mt-4">
@@ -723,7 +746,7 @@ function Quotes({ items }: { items: { text: string; theme: string }[] }) {
           whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.4, ease: EASE_OUT, delay: 0.05 * i }}
-          className="border-l-2 border-peach pl-3 text-[0.85rem] leading-snug text-ink"
+          className="rounded-xl bg-paper px-4 py-3 text-[0.88rem] leading-snug text-ink"
         >
           &ldquo;{item.text}&rdquo;
           {item.theme && (
@@ -764,7 +787,7 @@ function RespondentsCard({ data }: { data: DashboardData }) {
       title="Who responded"
       sub="From the questionnaire's about-you questions"
       action={
-        <div role="tablist" aria-label="Group by" className="flex gap-0.5 rounded-sw border border-ink/10 p-0.5">
+        <div role="tablist" aria-label="Group by" className="flex gap-0.5 rounded-xl bg-white p-1">
           {GROUP_TABS.map((t) => (
             <button
               key={t.key}
@@ -773,7 +796,7 @@ function RespondentsCard({ data }: { data: DashboardData }) {
               aria-selected={tab === t.key}
               onClick={() => setTab(t.key)}
               className={cn(
-                "relative rounded-[3px] px-2 py-0.5 text-[0.72rem] transition-colors duration-200",
+                "relative rounded-lg px-2.5 py-1 text-[0.78rem] transition-colors duration-200",
                 "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink",
                 tab === t.key ? "text-white" : "text-ink/60 hover:text-ink",
               )}
@@ -782,7 +805,7 @@ function RespondentsCard({ data }: { data: DashboardData }) {
                 <motion.span
                   layoutId="group-pill"
                   aria-hidden="true"
-                  className="absolute inset-0 rounded-[3px] bg-ink"
+                  className="absolute inset-0 rounded-lg bg-ink"
                   transition={{ type: "spring", stiffness: 420, damping: 36 }}
                 />
               )}
@@ -806,7 +829,7 @@ function RespondentsCard({ data }: { data: DashboardData }) {
           ) : (
             <ul>
               {groups.map((g, i) => (
-                <BarRow key={g.key ?? g.label} index={i} label={g.label} value={g.count} max={max} colour="#d9bfff" />
+                <BarRow key={g.key ?? g.label} index={i} label={g.label} value={g.count} max={max} colour="#c2c698" />
               ))}
             </ul>
           )}

@@ -1,16 +1,14 @@
 import { notFound } from "next/navigation";
-import { TopBar } from "@/components/builder/top-bar";
 import { Moderation } from "@/components/dashboard/moderation";
-import { SiteNav } from "@/components/dashboard/site-nav";
 import { WordPressNotice } from "@/components/dashboard/wordpress-notice";
 import { requireSite } from "@/lib/site-access";
-import { WordPressError, demoNote, getComments, getDashboard } from "@/lib/wordpress";
+import { WordPressError, getComments, getDashboard } from "@/lib/wordpress";
 
 export const instant = false;
 
 export default async function ModeratePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { session, site } = await requireSite(id, `/builder/${id}/moderate`);
+  const { site } = await requireSite(id, `/builder/${id}/moderate`);
 
   if (!site.wordpress) notFound();
 
@@ -25,12 +23,9 @@ export default async function ModeratePage({ params }: { params: Promise<{ id: s
 
   return (
     <>
-      <TopBar session={session}>
-        <SiteNav site={site} />
-      </TopBar>
-      <main className="min-h-[calc(100svh-3.5rem)] bg-paper">
+      <main className="min-h-[calc(100svh-3.5rem)] bg-white">
         {loaded ? (
-          <Moderation siteId={site.id} name={loaded.name} initial={loaded.comments} themeLabels={loaded.themeLabels} note={demoNote()} />
+          <Moderation siteId={site.id} name={loaded.name} initial={loaded.comments} themeLabels={loaded.themeLabels} />
         ) : (
           <WordPressNotice message={error ?? ""} />
         )}

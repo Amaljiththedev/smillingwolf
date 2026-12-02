@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { DM_Sans, Fraunces, Manrope, Newsreader, Space_Grotesk } from "next/font/google";
+import { DM_Sans, Fraunces, Geist, Halant, Manrope, Newsreader, Space_Grotesk } from "next/font/google";
 import localFont from "next/font/local";
+import { connection } from "next/server";
 import { PRODUCT } from "@/lib/brand";
-import { SmoothScroll } from "@/components/providers/smooth-scroll";
 import "./globals.css";
 
 // Bagoss Standard: Smiling Wolf's licensed web font (Displaay web licence).
@@ -27,6 +27,10 @@ const fragmentMono = localFont({
   display: "swap",
 });
 
+// Landing page: Halant (serif headings) and Geist (text), both SIL OFL.
+const halant = Halant({ subsets: ["latin"], weight: ["300", "400", "500"], variable: "--font-halant", display: "swap" });
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
+
 // Theme type pairings for consultation sites (lib/themes.ts). Not preloaded:
 // a face only downloads when a page uses a theme that needs it.
 const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", display: "swap", preload: false });
@@ -42,11 +46,16 @@ export const metadata: Metadata = {
     "White-label platform for planning and regeneration consultation sites: modular pages, an interactive masterplan map, surveys and map comments, on your own brand and domain.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+/* Every page is rendered per request, never prerendered: scripts only run with this
+   request's CSP nonce (proxy.ts, lib/csp.ts), and a prerendered page or shell has none. */
+export const instant = false;
+
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  await connection();
   return (
-    <html lang="en-GB" className={`${bagoss.variable} ${fragmentMono.variable} ${themeFonts} h-full antialiased`}>
+    <html lang="en-GB" className={`${bagoss.variable} ${fragmentMono.variable} ${halant.variable} ${geist.variable} ${themeFonts} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        <SmoothScroll>{children}</SmoothScroll>
+        {children}
       </body>
     </html>
   );

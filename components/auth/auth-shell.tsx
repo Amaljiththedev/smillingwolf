@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { Aura } from "@/components/landing/aura";
 import { ChecklistVisual } from "@/components/ui/feature-ui-row";
 import { PRODUCT } from "@/lib/brand";
 
-const HAIRLINES =
-  "repeating-linear-gradient(90deg, rgba(19,23,19,0.18) 0 1px, transparent 1px 9px)";
-
-/* The two-column frame shared by log in, forgot password and choose a password. */
+/* The two-column frame shared by log in, forgot password and choose a password,
+   in the landing page's style: paper, serif heading, a soft colour field beside. */
 export function AuthShell({
   eyebrow,
   title,
@@ -19,65 +18,55 @@ export function AuthShell({
   children: React.ReactNode;
 }) {
   return (
-    <main className="grid min-h-svh w-full grid-cols-[minmax(0,1fr)] bg-white text-ink lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <main className="grid min-h-svh w-full grid-cols-[minmax(0,1fr)] bg-cream font-text text-cocoa lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       {/* Form column */}
-      <div className="flex flex-col px-2.5 pb-10 pt-[max(1.25rem,env(safe-area-inset-top))] min-[810px]:px-5">
+      <div className="flex flex-col px-5 pb-8 pt-[max(1.25rem,env(safe-area-inset-top))] md:px-8">
         <header className="flex h-[52px] items-center justify-between gap-4">
           <Link
             href="/"
-            className="flex items-baseline gap-3 rounded-sw focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+            className="rounded-md font-serif text-[1.7rem] leading-none tracking-[-0.04em] text-cocoa focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cocoa"
           >
-            <span className="text-lg font-medium tracking-[-0.01em]">{PRODUCT.name}</span>
-            <span className="hidden font-mono text-[0.65rem] uppercase tracking-[0.1em] text-ink/60 sm:inline">
-              by {PRODUCT.maker}
-            </span>
+            {PRODUCT.name}
           </Link>
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-[0.94rem] text-ink/70 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-sand px-4 text-[0.92rem] text-cocoa transition-colors hover:bg-[#ece6e1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cocoa"
           >
             <ArrowLeft className="size-4" aria-hidden="true" /> Back to site
           </Link>
         </header>
 
         <div className="flex flex-1 items-center py-12">
-          <div className="mx-auto w-full max-w-[24rem]">
-            <p className="font-mono text-[0.69rem] uppercase tracking-[0.1em] text-ink/60">{eyebrow}</p>
-            <h1 className="mt-4 text-balance text-[clamp(2rem,4vw,2.84rem)] font-medium leading-[1.05] tracking-[-0.02em]">
+          <div className="mx-auto w-full max-w-[25rem]">
+            <span className="inline-flex h-8 items-center rounded-lg bg-sand px-3 text-[0.8rem] text-cocoa">{eyebrow}</span>
+            <h1 className="mt-5 text-balance font-serif text-[clamp(2.4rem,4.5vw,3.4rem)] font-normal leading-[1.02] tracking-[-0.035em]">
               {title}
             </h1>
-            <p className="mt-3 text-[1.02rem] leading-[1.5] text-ink/75">{intro}</p>
+            <p className="mt-4 text-[1.02rem] leading-[1.6] text-cocoa/60">{intro}</p>
             <div className="mt-8">{children}</div>
           </div>
         </div>
 
-        <p className="text-center font-mono text-[0.62rem] uppercase tracking-[0.1em] text-ink/50 lg:text-left">
-          © {PRODUCT.maker} Ltd
-        </p>
+        <p className="text-center text-[0.82rem] text-cocoa/50 lg:text-left">© {PRODUCT.maker} Ltd</p>
       </div>
 
       {/* Brand panel */}
-      <div className="relative hidden overflow-hidden bg-peach lg:flex lg:items-center lg:justify-center">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 w-1/4"
-          style={{ backgroundImage: HAIRLINES, maskImage: "linear-gradient(90deg, #000, transparent)" }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-1/4"
-          style={{ backgroundImage: HAIRLINES, maskImage: "linear-gradient(270deg, #000, transparent)" }}
-        />
-        <div className="relative">
-          <ChecklistVisual
-            title="Your consultations"
-            rows={[
-              { label: "Millbrook Yards", value: "Live" },
-              { label: "Canal-side homes", value: "Live" },
-              { label: "Station Quarter", value: "Draft", done: false },
-            ]}
-          />
-        </div>
+      <div className="hidden p-3 lg:block">
+        <Aura tone="dawn" className="flex h-full flex-col items-center justify-center gap-10 rounded-[2rem] p-10">
+          <p className="max-w-[16ch] text-center font-serif text-[clamp(2rem,3.2vw,2.9rem)] leading-[1.05] tracking-[-0.035em] text-cocoa">
+            Every consultation, in one place.
+          </p>
+          <div className="rounded-[1.4rem] border border-white/40 bg-white/30 p-2 backdrop-blur-md">
+            <ChecklistVisual
+              title="Your consultations"
+              rows={[
+                { label: "Millbrook Yards", value: "Live" },
+                { label: "Canal-side homes", value: "Live" },
+                { label: "Station Quarter", value: "Draft", done: false },
+              ]}
+            />
+          </div>
+        </Aura>
       </div>
     </main>
   );
@@ -97,10 +86,10 @@ export function FormNote({ children, tone = "error" }: { children: React.ReactNo
 }
 
 export const authInputClass =
-  "h-12 w-full rounded-sw border bg-white px-3.5 text-[1rem] text-ink placeholder:text-ink/40 transition-[border-color,box-shadow] duration-200 focus:outline-none focus:ring-2 focus:ring-ink/80 focus:ring-offset-1";
+  "h-12 w-full rounded-xl border bg-[#ffffff] px-4 text-[1rem] text-ink placeholder:text-ink/40 transition-[border-color,box-shadow] duration-200 focus:outline-none focus:ring-2 focus:ring-ink/70 focus:ring-offset-1 focus:ring-offset-cream";
 
 export const authButtonClass =
-  "group mt-1 inline-flex h-12 items-center justify-center gap-2 rounded-sw bg-coral px-5 text-[1rem] font-medium text-ink transition-colors duration-300 hover:bg-peach focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-wait disabled:opacity-70";
+  "group mt-1 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-ink px-5 text-[1rem] text-white transition-colors duration-300 hover:bg-[#2c322c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-wait disabled:opacity-70";
 
 export const authLinkClass =
   "text-ink/70 underline decoration-ink/30 underline-offset-4 transition-colors hover:text-ink hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";

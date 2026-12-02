@@ -5,6 +5,7 @@ import { Check, ChevronLeft, ChevronRight, MapPin, Search, Undo2, X } from "luci
 import { useMemo, useRef, useState, useTransition } from "react";
 import { updateComment } from "@/lib/actions/dashboard";
 import type { Comment } from "@/lib/consultation";
+import { SCREEN } from "@/lib/layout";
 import { EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { Reveal, fmt } from "./charts";
@@ -27,9 +28,9 @@ const TABS: { key: Comment["status"]; label: string; hint: string }[] = [
 const PAGE_SIZES = [10, 20, 50] as const;
 
 const SENTIMENT = {
-  neg: { label: "Concern", dot: "bg-coral", chip: "bg-coral/20" },
-  pos: { label: "Positive", dot: "bg-olive", chip: "bg-lime/70" },
-  "": { label: "Comment", dot: "bg-white", chip: "bg-ink/5" },
+  neg: { label: "Concern", dot: "bg-[#ff8c88]", chip: "bg-[#ff8c88]/35" },
+  pos: { label: "Positive", dot: "bg-[#8f9455]", chip: "bg-[#c2c698]/40" },
+  "": { label: "Comment", dot: "bg-ink/40", chip: "bg-white" },
 } as const;
 
 /** Page numbers to show, with gaps: 1 … 4 5 6 … 12 */
@@ -50,13 +51,11 @@ export function Moderation({
   name,
   initial,
   themeLabels,
-  note,
 }: {
   siteId: string;
   name: string;
   initial: Comment[];
   themeLabels: Record<string, string>;
-  note?: string | null;
 }) {
   const [comments, setComments] = useState(initial);
   const [tab, setTab] = useState<Comment["status"]>("pending");
@@ -134,27 +133,19 @@ export function Moderation({
   }
 
   return (
-    <div className="mx-auto w-full max-w-[64rem] px-4 pb-24 pt-8 min-[810px]:px-6 lg:pt-12">
+    <div className={SCREEN}>
       <Reveal>
-        <p className="font-mono text-[0.65rem] uppercase tracking-[0.1em] text-ink/55">{name}</p>
-        <h1 className="mt-2 text-[clamp(1.9rem,3.6vw,3rem)] font-medium leading-[1.02] tracking-[-0.03em] text-ink">
-          Moderation
-        </h1>
-        <p className="mt-3 max-w-[38rem] text-[0.95rem] text-ink/70">
+        <span className="inline-flex h-8 items-center rounded-lg bg-paper px-3 text-[0.8rem] text-ink">{name}</span>
+        <h1 className="mt-4 text-[clamp(2.6rem,5vw,4.2rem)] leading-[1] text-ink">Moderation</h1>
+        <p className="mt-4 max-w-[38rem] text-[1rem] leading-[1.6] text-ink/60">
           Comments on the plan appear on the scheme site once approved. Check each one, fix its theme if needed, then
           approve or reject it.
         </p>
-        {note && (
-          <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-ink/10 bg-white px-3 py-1 text-[0.78rem] text-ink/65">
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-yellow ring-1 ring-ink/20" />
-            {note}
-          </p>
-        )}
       </Reveal>
 
       {/* Status: three cards that double as tabs */}
       <Reveal delay={0.06}>
-        <div role="tablist" aria-label="Comment status" className="mt-8 grid grid-cols-3 gap-2 md:gap-3">
+        <div role="tablist" aria-label="Comment status" className="mt-10 grid grid-cols-3 gap-2 md:gap-3">
           {TABS.map((t) => {
             const active = tab === t.key;
             const alert = t.key === "pending" && counts.pending > 0;
@@ -166,21 +157,21 @@ export function Moderation({
                 aria-selected={active}
                 onClick={() => resetPage(setTab)(t.key)}
                 className={cn(
-                  "relative flex flex-col items-start gap-2 rounded-sw border p-3 text-left transition-[border-color,background-color,box-shadow] duration-200 md:p-4",
+                  "relative flex min-h-[9rem] flex-col items-start justify-between gap-3 rounded-[1.5rem] p-4 text-left transition-[background-color,color,transform] duration-300 md:p-6",
                   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
-                  active
-                    ? "border-ink bg-white shadow-[0_14px_30px_-22px_rgba(19,23,19,0.5)]"
-                    : "border-ink/10 bg-white/60 hover:border-ink/25 hover:bg-white",
+                  active ? "bg-ink text-white" : "bg-paper text-ink hover:-translate-y-0.5",
                 )}
               >
                 <span className="flex w-full items-center justify-between gap-2">
-                  <span className="font-mono text-[0.6rem] uppercase tracking-[0.1em] text-ink/60">{t.label}</span>
+                  <span className={cn("text-[0.88rem]", active ? "text-white/75" : "text-ink/60")}>{t.label}</span>
                   {alert && <span aria-hidden="true" className="size-2 rounded-full bg-coral" />}
                 </span>
-                <span className="text-[clamp(1.5rem,3vw,2.1rem)] font-medium leading-none tracking-[-0.03em] tabular-nums text-ink">
-                  {fmt.format(counts[t.key])}
+                <span>
+                  <span className="block font-serif text-[clamp(2.4rem,4.5vw,3.6rem)] leading-none tracking-[-0.035em] tabular-nums">
+                    {fmt.format(counts[t.key])}
+                  </span>
+                  <span className={cn("mt-2 hidden text-[0.8rem] sm:block", active ? "text-white/60" : "text-ink/50")}>{t.hint}</span>
                 </span>
-                <span className="hidden text-[0.75rem] text-ink/55 sm:block">{t.hint}</span>
               </button>
             );
           })}
@@ -188,16 +179,16 @@ export function Moderation({
       </Reveal>
 
       {/* Search, theme, sort */}
-      <div ref={listTop} className="mt-6 flex scroll-mt-20 flex-wrap items-center gap-2">
+      <div ref={listTop} className="mt-8 flex scroll-mt-20 flex-wrap items-center gap-2">
         <label className="relative min-w-[12rem] flex-1">
           <span className="sr-only">Search comments</span>
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink/45" aria-hidden="true" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink/45" aria-hidden="true" />
           <input
             type="search"
             value={search}
             onChange={(event) => resetPage(setSearch)(event.target.value)}
             placeholder="Search comments"
-            className="h-9 w-full rounded-sw border border-ink/15 bg-white pl-8 pr-3 text-[0.85rem] text-ink placeholder:text-ink/40 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
+            className="h-11 w-full rounded-xl bg-paper pl-10 pr-3 text-[0.9rem] text-ink placeholder:text-ink/40 focus:outline-none focus:ring-2 focus:ring-ink/15"
           />
         </label>
         <label className="flex items-center">
@@ -205,7 +196,7 @@ export function Moderation({
           <select
             value={themeFilter}
             onChange={(event) => resetPage(setThemeFilter)(event.target.value)}
-            className="h-9 rounded-sw border border-ink/15 bg-white px-2 text-[0.82rem] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
+            className="h-11 rounded-xl bg-paper px-3 text-[0.88rem] text-ink focus:outline-none focus:ring-2 focus:ring-ink/15"
           >
             <option value="all">All themes</option>
             {Object.entries(themeLabels).map(([key, label]) => (
@@ -219,19 +210,19 @@ export function Moderation({
         <button
           type="button"
           onClick={() => resetPage(setNewestFirst)(!newestFirst)}
-          className="h-9 rounded-sw border border-ink/15 bg-white px-3 text-[0.82rem] text-ink transition-colors hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
+          className="h-11 rounded-xl bg-paper px-4 text-[0.88rem] text-ink transition-colors hover:bg-[#ece6e1] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
         >
           {newestFirst ? "Newest first" : "Oldest first"}
         </button>
       </div>
 
       {error && (
-        <p role="alert" className="mt-4 rounded-sw border border-coral bg-coral/15 px-3 py-2 text-[0.85rem] text-ink">
+        <p role="alert" className="mt-4 rounded-xl bg-coral/25 px-4 py-3 text-[0.88rem] text-ink">
           {error}
         </p>
       )}
 
-      <p aria-live="polite" className="mt-4 flex items-center justify-between gap-3 text-[0.8rem] text-ink/60">
+      <p aria-live="polite" className="mt-5 flex items-center justify-between gap-3 text-[0.85rem] text-ink/55">
         <span>
           {filtered.length === 0
             ? "No comments"
@@ -255,7 +246,7 @@ export function Moderation({
           <select
             value={pageSize}
             onChange={(event) => resetPage(setPageSize)(Number(event.target.value))}
-            className="h-7 rounded-sw border border-ink/15 bg-white px-1.5 text-[0.78rem] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
+            className="h-8 rounded-lg bg-paper px-2 text-[0.82rem] text-ink focus:outline-none focus:ring-2 focus:ring-ink/15"
           >
             {PAGE_SIZES.map((size) => (
               <option key={size} value={size}>
@@ -266,7 +257,7 @@ export function Moderation({
         </label>
       </p>
 
-      <ul className="mt-2 space-y-2">
+      <ul className="mt-3 space-y-3">
         <AnimatePresence initial={false} mode="popLayout">
           {shown.length === 0 && (
             <motion.li
@@ -274,7 +265,7 @@ export function Moderation({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="rounded-sw border border-dashed border-ink/15 bg-white/50 py-14 text-center text-[0.9rem] text-ink/55"
+              className="rounded-[1.5rem] bg-paper py-20 text-center font-serif text-[1.6rem] tracking-[-0.03em] text-ink/40"
             >
               {filtering
                 ? "No comments match. Try another search or theme."
@@ -293,32 +284,32 @@ export function Moderation({
                 animate={{ opacity: 1, y: 0, transition: { duration: 0.3, ease: EASE_OUT, delay: Math.min(i, 10) * 0.025 } }}
                 exit={{ opacity: 0, x: c.status === "approved" ? 40 : -40, transition: { duration: 0.22 } }}
                 className={cn(
-                  "rounded-sw border border-ink/10 bg-white p-4 transition-shadow duration-300 hover:shadow-[0_12px_30px_-22px_rgba(19,23,19,0.45)] md:p-5",
+                  "rounded-[1.5rem] bg-paper p-5 transition-shadow duration-300 hover:shadow-[0_24px_50px_-34px_rgba(19,23,19,0.45)] md:p-7",
                   busy === c.id && "opacity-70",
                 )}
               >
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                  <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[0.72rem] text-ink", mood.chip)}>
-                    <span aria-hidden="true" className={cn("size-1.5 rounded-full border border-ink/40", mood.dot)} />
+                  <span className={cn("inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-[0.78rem] text-ink", mood.chip)}>
+                    <span aria-hidden="true" className={cn("size-1.5 rounded-full", mood.dot)} />
                     {mood.label}
                   </span>
-                  {c.topic && <span className="text-[0.78rem] font-medium text-ink">{c.topic}</span>}
-                  <span className="inline-flex items-center gap-1 text-[0.74rem] text-ink/50">
+                  {c.topic && <span className="text-[0.85rem] text-ink">{c.topic}</span>}
+                  <span className="inline-flex items-center gap-1 text-[0.8rem] text-ink/50">
                     <MapPin className="size-3" aria-hidden="true" />
                     {c.place === "plan" ? "On the plan" : "On the map"}
                   </span>
-                  <span className="ml-auto font-mono text-[0.6rem] uppercase tracking-[0.1em] text-ink/50">{c.date}</span>
+                  <span className="ml-auto text-[0.8rem] tabular-nums text-ink/45">{c.date}</span>
                 </div>
 
-                <p className="mt-2.5 text-[0.95rem] leading-relaxed text-ink">{c.body}</p>
+                <p className="mt-4 max-w-[56rem] font-serif text-[clamp(1.3rem,2vw,1.6rem)] leading-[1.3] tracking-[-0.02em] text-ink">&ldquo;{c.body}&rdquo;</p>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-ink/[0.07] pt-3">
-                  <label className="flex items-center gap-2 text-[0.78rem] text-ink/60">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-ink/[0.08] pt-4">
+                  <label className="flex items-center gap-2 text-[0.85rem] text-ink/55">
                     Theme
                     <select
                       value={c.theme}
                       onChange={(event) => change(c, { theme: event.target.value })}
-                      className="h-8 max-w-[12rem] rounded-sw border border-ink/15 bg-white px-2 text-[0.8rem] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
+                      className="h-10 max-w-[13rem] rounded-xl bg-white px-3 text-[0.85rem] text-ink focus:outline-none focus:ring-2 focus:ring-ink/15"
                     >
                       <option value="">No theme</option>
                       {Object.entries(themeLabels).map(([key, label]) => (
@@ -328,7 +319,7 @@ export function Moderation({
                       ))}
                     </select>
                   </label>
-                  <div className="flex gap-1.5">
+                  <div className="flex gap-2">
                     {c.status !== "pending" && (
                       <ActionButton tone="plain" onClick={() => change(c, { status: "pending" })} disabled={busy === c.id}>
                         <Undo2 className="size-3.5" aria-hidden="true" /> Back to waiting
@@ -373,9 +364,9 @@ export function Moderation({
                     aria-current={p === current ? "page" : undefined}
                     aria-label={`Page ${p}`}
                     className={cn(
-                      "grid size-9 place-items-center rounded-sw text-[0.85rem] tabular-nums transition-colors duration-150",
+                      "grid size-10 place-items-center rounded-xl text-[0.88rem] tabular-nums transition-colors duration-150",
                       "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
-                      p === current ? "bg-ink text-white" : "text-ink/70 hover:bg-white hover:text-ink",
+                      p === current ? "bg-ink text-white" : "text-ink/70 hover:bg-paper hover:text-ink",
                     )}
                   >
                     {p}
@@ -408,7 +399,7 @@ function PageButton({
       type="button"
       aria-label={label}
       {...props}
-      className="inline-flex h-9 items-center gap-1 rounded-sw border border-ink/15 bg-white px-3 text-[0.85rem] text-ink transition-colors duration-150 hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:pointer-events-none disabled:opacity-40"
+      className="inline-flex h-10 items-center gap-1 rounded-xl bg-paper px-4 text-[0.88rem] text-ink transition-colors duration-150 hover:bg-[#ece6e1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:pointer-events-none disabled:opacity-40"
     >
       {children}
     </button>
@@ -425,11 +416,11 @@ function ActionButton({
       type="button"
       {...props}
       className={cn(
-        "inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-sw px-2.5 text-[0.8rem] transition-[background-color,opacity] duration-200 disabled:opacity-50",
+        "inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-[0.88rem] transition-[background-color,color,opacity] duration-200 disabled:opacity-50",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
-        tone === "approve" && "bg-ink text-white hover:opacity-85",
-        tone === "reject" && "border border-ink/15 text-ink hover:bg-coral/25",
-        tone === "plain" && "border border-ink/15 text-ink/70 hover:bg-ink/5 hover:text-ink",
+        tone === "approve" && "bg-ink text-white hover:bg-[#2c322c]",
+        tone === "reject" && "bg-white text-ink hover:bg-[#ff8c88]/40",
+        tone === "plain" && "bg-white text-ink/70 hover:text-ink",
       )}
     >
       {children}

@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useLenis } from "lenis/react";
 import { useEffect, useRef } from "react";
 import { EASE_IN_OUT, EASE_OUT, NAV_TIMING } from "@/lib/motion";
-import { NAV_CTA, NAV_LINKS, NAV_LOGIN } from "@/lib/navigation";
+import { NAV_CTA, NAV_LINKS, accountLink } from "@/lib/navigation";
 import Link from "next/link";
 
 type MobileMenuProps = {
@@ -12,10 +12,12 @@ type MobileMenuProps = {
   open: boolean;
   onClose: () => void;
   onNavigate: (event: React.MouseEvent<HTMLAnchorElement>, href: string) => void;
+  signedIn?: boolean;
 };
 
 /** Full-screen menu for phones and tablets. Locks page scroll while open. */
-export function MobileMenu({ id, open, onClose, onNavigate }: MobileMenuProps) {
+export function MobileMenu({ id, open, onClose, onNavigate, signedIn = false }: MobileMenuProps) {
+  const account = accountLink(signedIn);
   const reduce = useReducedMotion() ?? false;
   const lenis = useLenis();
   const firstLink = useRef<HTMLAnchorElement | null>(null);
@@ -92,11 +94,11 @@ export function MobileMenu({ id, open, onClose, onNavigate }: MobileMenuProps) {
             <div className="mt-auto flex flex-col gap-3 overflow-hidden pt-8">
               <motion.div {...item(NAV_LINKS.length)}>
                 <Link
-                  href={NAV_LOGIN.href}
+                  href={account.href}
                   onClick={onClose}
                   className="flex h-14 w-full items-center justify-center rounded-sw border border-ink/15 text-lg text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 >
-                  {NAV_LOGIN.label}
+                  {account.label}
                 </Link>
               </motion.div>
               <motion.a

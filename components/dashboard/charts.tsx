@@ -2,7 +2,7 @@
 
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import { useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { EASE_CARD, EASE_OUT } from "@/lib/motion";
+import { EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 /*
@@ -14,21 +14,13 @@ import { cn } from "@/lib/utils";
 export const fmt = new Intl.NumberFormat("en-GB");
 
 /** Fades and lifts a block into place the first time it is on screen. */
-export function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0.15 });
-  const reduce = useReducedMotion();
-  return (
-    <motion.div
-      ref={ref}
-      className={className}
-      initial={reduce ? false : { opacity: 0, y: 24 }}
-      animate={inView || reduce ? { opacity: 1, y: 0 } : undefined}
-      transition={{ duration: 0.7, ease: EASE_CARD, delay }}
-    >
-      {children}
-    </motion.div>
-  );
+/*
+  Builder screens show their content straight away: no fade or rise on arrival,
+  so moving between tabs never looks like a reload. Kept as a wrapper so the
+  screens' structure stays the same.
+*/
+export function Reveal({ children, className }: { children: ReactNode; className?: string; delay?: number }) {
+  return <div className={className}>{children}</div>;
 }
 
 /** A dashboard card: mono label row, title, optional table toggle. */
@@ -56,14 +48,14 @@ export function Card({
     <Reveal className={cn("min-w-0", className)} delay={delay}>
       <section
         aria-labelledby={headingId}
-        className="flex h-full flex-col rounded-sw border border-ink/10 bg-white p-4 transition-[border-color,box-shadow] duration-300 hover:border-ink/20 hover:shadow-[0_12px_30px_-22px_rgba(19,23,19,0.45)] md:p-5"
+        className="flex h-full flex-col rounded-[1.5rem] bg-paper p-5 transition-shadow duration-300 hover:shadow-[0_24px_50px_-34px_rgba(19,23,19,0.45)] md:p-6"
       >
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 id={headingId} className="text-[1.05rem] font-medium leading-tight tracking-[-0.01em] text-ink">
+            <h2 id={headingId} className="font-serif text-[1.65rem] font-normal leading-[1.05] tracking-[-0.03em] text-ink">
               {title}
             </h2>
-            {sub && <p className="mt-1 text-[0.78rem] text-ink/55">{sub}</p>}
+            {sub && <p className="mt-1.5 text-[0.82rem] text-ink/55">{sub}</p>}
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {action}
@@ -73,9 +65,9 @@ export function Card({
                 aria-pressed={showTable}
                 onClick={() => setShowTable((v) => !v)}
                 className={cn(
-                  "h-7 rounded-sw border px-2.5 font-mono text-[0.6rem] uppercase tracking-[0.1em] transition-colors duration-200",
+                  "h-8 rounded-xl border px-3 text-[0.78rem] transition-colors duration-200",
                   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
-                  showTable ? "border-ink bg-ink text-white" : "border-ink/15 text-ink/65 hover:bg-ink/5 hover:text-ink",
+                  showTable ? "border-ink bg-ink text-white" : "border-transparent bg-white text-ink/70 hover:text-ink",
                 )}
               >
                 Table
@@ -94,7 +86,7 @@ export function DataTable({ head, rows }: { head: string[]; rows: (string | numb
   return (
     <div className="max-h-[26rem] overflow-auto">
       <table className="w-full border-collapse text-[0.8rem]">
-        <thead className="sticky top-0 bg-white">
+        <thead className="sticky top-0 bg-paper">
           <tr>
             {head.map((h, i) => (
               <th
@@ -155,11 +147,11 @@ export function BarRow({
   return (
     <li ref={ref} className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto] items-center gap-3 py-1">
       <span className="min-w-0 text-[0.82rem] leading-snug text-ink/80">{label}</span>
-      <span className="relative h-2.5 overflow-hidden rounded-full bg-ink/5" aria-hidden="true">
+      <span className="relative h-2.5 overflow-hidden rounded-full bg-ink/[0.07]" aria-hidden="true">
         <motion.span
           className="absolute inset-y-0 left-0 origin-left rounded-full"
           style={{ width: `${Math.max(share * 100, value > 0 ? 1.5 : 0)}%`, backgroundColor: colour }}
-          initial={reduce ? false : { scaleX: 0 }}
+          initial={false}
           animate={inView || reduce ? { scaleX: 1 } : undefined}
           transition={{ duration: 0.9, ease: EASE_OUT, delay: 0.05 * index }}
         />
@@ -186,8 +178,8 @@ export function StackedRow({ label, segments, trailing, index = 0 }: { label: st
       <motion.span
         role="img"
         aria-label={`${label}: ${summary}`}
-        className="flex h-5 origin-left overflow-hidden rounded-[3px] bg-ink/5"
-        initial={reduce ? false : { clipPath: "inset(0 100% 0 0)" }}
+        className="flex h-5 origin-left overflow-hidden rounded-md bg-ink/[0.07]"
+        initial={false}
         animate={inView || reduce ? { clipPath: "inset(0 0% 0 0)" } : undefined}
         transition={{ duration: 1, ease: EASE_OUT, delay: 0.06 * index }}
       >
@@ -277,7 +269,7 @@ export function AreaChart({ points }: { points: { date: string; count: number }[
       >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#ff8c88" stopOpacity="0.45" />
+            <stop offset="0%" stopColor="#ff8c88" stopOpacity="0.5" />
             <stop offset="100%" stopColor="#ff8c88" stopOpacity="0.02" />
           </linearGradient>
         </defs>
@@ -304,7 +296,7 @@ export function AreaChart({ points }: { points: { date: string; count: number }[
         <motion.path
           d={shape.area}
           fill={`url(#${gradientId})`}
-          initial={reduce ? false : { opacity: 0 }}
+          initial={false}
           animate={inView || reduce ? { opacity: 1 } : undefined}
           transition={{ duration: 0.8, delay: 0.9 }}
         />
@@ -315,7 +307,7 @@ export function AreaChart({ points }: { points: { date: string; count: number }[
           strokeWidth="2"
           strokeLinejoin="round"
           strokeLinecap="round"
-          initial={reduce ? false : { pathLength: 0 }}
+          initial={false}
           animate={inView || reduce ? { pathLength: 1 } : undefined}
           transition={{ duration: 1.6, ease: EASE_OUT }}
         />
@@ -328,7 +320,7 @@ export function AreaChart({ points }: { points: { date: string; count: number }[
       </svg>
       {active && hover !== null && (
         <div
-          className="pointer-events-none absolute top-1 rounded-sw bg-ink px-2.5 py-1.5 text-[0.75rem] text-white shadow-lg"
+          className="pointer-events-none absolute top-1 rounded-xl bg-ink px-3 py-2 text-[0.75rem] text-white shadow-lg"
           style={{ left: `${(shape.x(hover) / W) * 100}%`, transform: `translateX(${hover > points.length / 2 ? "-105%" : "5%"})` }}
         >
           <span className="font-mono text-[0.6rem] uppercase tracking-[0.1em] text-white/60">{day(active.date)}</span>

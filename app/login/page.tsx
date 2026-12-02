@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthShell, FormNote } from "@/components/auth/auth-shell";
+import { BackGuard } from "@/components/auth/back-guard";
 import { LoginForm } from "@/components/auth/login-form";
 import { getSession } from "@/lib/auth";
 import { PRODUCT } from "@/lib/brand";
@@ -35,6 +36,7 @@ export default async function LoginPage({
           <FormNote tone="ok">Your password is set. Log in with it below.</FormNote>
         </div>
       )}
+      <BackGuard />
       <LoginForm next={target} />
     </AuthShell>
   );

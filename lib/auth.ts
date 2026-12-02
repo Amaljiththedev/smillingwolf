@@ -9,7 +9,7 @@ import { WordPressError, checkPassword, getUser, isDemo, type AppUser } from "@/
 
 /*
   Sign-in and sessions for server components, server actions and routes.
-  Middleware only checks the cookie's signature (lib/session.ts); the full
+  The proxy (proxy.ts) only checks the cookie's signature (lib/session.ts); the full
   check is here, on every request:
 
   1. the cookie is signed by us and not expired,

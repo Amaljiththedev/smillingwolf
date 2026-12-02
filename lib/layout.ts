@@ -19,3 +19,6 @@ export const SPLIT = "grid grid-cols-[minmax(0,1fr)] items-center gap-6 lg:grid-
 
 /** Widest a visual may grow inside its column. */
 export const VISUAL_MAX = "max-w-[48rem]";
+
+/** Page frame for every builder screen except the editor (dashboard, moderation, report, people). */
+export const SCREEN = "mx-auto w-full max-w-[90rem] px-4 pb-24 pt-8 min-[810px]:px-6 lg:pt-12";

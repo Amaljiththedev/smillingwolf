@@ -1,10 +1,12 @@
 @import "tailwindcss";
 
 /*
-  Smiling Wolf brand tokens.
-  Source: live stylesheet at smilingwolf.co.uk/wp-content/themes/smilingwolf-sw/css/styles.min.css
-  (hex values and font-family declarations verified in that file).
-  The live site is light-only, so there is no dark palette.
+  App design tokens, from the Smiling Wolf brand tokens (artifact "Smiling Wolf
+  Brand Tokens", taken from the smilingwolf.co.uk stylesheet): ink #131713 for
+  all text and buttons, paper #f7f3f0, white, and the accent fills (coral, peach,
+  lime, lilac, blue, yellow, olive). Soft corners, Geist text and Halant headings
+  are the app's own. Published consultation pages set their own values
+  (lib/themes.ts), so changes here do not reach them.
 */
 :root {
   /* Core */
@@ -33,12 +35,12 @@
 
   /* Type. Bagoss Standard and General Grotesque Mono are the brand faces;
      the licensed woff2 files are not in this project, so fallbacks apply. */
-  --font-display: var(--font-bagoss), "Bagoss Standard Regular", "Bagoss Standard", "Helvetica Neue", Arial, sans-serif;
-  --sw-font-medium: var(--font-bagoss), "Bagoss Standard Medium", "Bagoss Standard", "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-geist), "Helvetica Neue", Arial, sans-serif;
+  --sw-font-medium: var(--font-geist), "Helvetica Neue", Arial, sans-serif;
   --sw-font-mono: "General Grotesque Mono Regular", var(--font-fragment-mono), "Fragment Mono", ui-monospace, Menlo, monospace;
 
-  /* Shape. Site radius is 4px. */
-  --radius: 4px;
+  /* Shape: soft corners. */
+  --radius: 10px;
 }
 
 @theme inline {
@@ -57,6 +59,14 @@
   --font-display-medium: var(--sw-font-medium);
   --font-mono: var(--sw-font-mono);
   --radius-sw: var(--radius);
+
+  /* Landing page (components/landing): brand paper page, white cards, ink text, serif headings. */
+  --color-cream: #f7f3f0;
+  --color-sand: #ffffff;
+  --color-cocoa: #131713;
+  --color-dust: #8a8e8a;
+  --font-serif: var(--font-halant), Georgia, "Times New Roman", serif;
+  --font-text: var(--font-geist), "Helvetica Neue", Arial, sans-serif;
   --animate-marquee: marquee var(--marquee-duration, 30s) linear infinite;
   --animate-drift: drift 18s ease-in-out infinite;
   --animate-shimmer: shimmer 3.6s cubic-bezier(0.42, 0, 0.2, 1) infinite;
@@ -229,3 +239,52 @@ svg {
 /* Text on accent-coloured surfaces flips dark or light so it stays readable. */
 .op-page [style*="background-color: var(--t-accent)"] { --sw-ink: var(--t-accent-ink); }
 .op-page [style*="background-color: var(--t-accent-2)"] { --sw-ink: var(--t-accent-2-ink); }
+
+/* Landing page: film grain over the soft colour fields (components/landing/aura.tsx). */
+.lp-grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.32;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Landing page loader (components/landing/loader.tsx): the wordmark rises in on a paper
+   screen, then the screen slides up and away. CSS only, so it can never get stuck. */
+.lp-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: #f7f3f0;
+  pointer-events: none;
+  animation: lp-loader-out 0.95s cubic-bezier(0.76, 0, 0.24, 1) 1.2s forwards;
+}
+.lp-loader > span {
+  animation: lp-word-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes lp-word-in {
+  from { opacity: 0; transform: translateY(28px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes lp-loader-out {
+  to { transform: translateY(-100%); visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-loader { animation: lp-fade-out 0.3s ease 0.6s forwards; }
+  .lp-loader > span { animation: none; }
+}
+@keyframes lp-fade-out {
+  to { opacity: 0; visibility: hidden; }
+}
+
+/* Builder screens: page titles in the serif face, like the landing page.
+   Consultation pages shown inside the builder keep their own theme's headings. */
+.app-chrome h1:not(.op-page h1) {
+  font-family: var(--font-halant), Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
