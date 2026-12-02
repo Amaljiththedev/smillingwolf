@@ -34,6 +34,31 @@ folder: `docker compose up -d`, then `bash setup.sh`) and set the WordPress valu
 | `DEMO_LOGIN_PASSWORD` | Demo copy only: the password that lets people in. |
 | `NEXT_PUBLIC_AERIAL_*` | Optional aerial base map tiles for the map block. |
 
+### Connecting the online WordPress
+
+The app's back end is the WordPress network at `https://consultation.smilingwolf.co.uk`.
+Before the app can use it:
+
+1. **Server:** the SW Consultation plugin is 0.11.0 or later (0.12.0 is current), and `/wp-json/`
+   is excluded from the site's browser password. The app signs in with an application password
+   in the `Authorization` header, which is the same header the browser password uses, so the two
+   cannot both apply to the API.
+2. **Account:** a network (super) admin used only by the app, with an application password
+   (Users > Profile > Application passwords). Never a person's normal login password.
+3. **This app:** fill in `WP_API_URL`, `WP_API_USER` and `WP_API_APP_PASSWORD` in `.env.local`
+   and restart the dev server.
+
+Then run:
+
+```bash
+npm run check:wordpress
+```
+
+It checks each step in order (settings, server, browser password, plugin version, app account,
+a consultation site) and says what to fix. It only reads, never changes anything on the server,
+and never prints a password. Testing against this server is live: published pages and invites
+are real, so use a dummy site and your own email address.
+
 ## Checks
 
 ```bash
@@ -41,6 +66,7 @@ npm run lint
 npm run typecheck
 npm test          # node:test, no extra packages (Node 24 runs the .ts files directly)
 npm run build
+npm run check:wordpress   # the connection to WordPress, see above
 ```
 
 CI (`.github/workflows/ci.yml`) runs all of these, plus `npm audit`, on every push and pull request.
