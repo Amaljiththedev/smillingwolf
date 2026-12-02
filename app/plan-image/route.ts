@@ -29,7 +29,11 @@ export async function GET(request: Request) {
   if (!upstream?.ok || !/^image\/(webp|png|jpeg)$/.test(type)) return new Response("Not found.", { status: 404 });
 
   return new Response(upstream.body, {
-    headers: { "Content-Type": type, "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" },
+    headers: {
+      "Content-Type": type,
+      "Cache-Control": "public, max-age=86400",
+      "X-Content-Type-Options": "nosniff",
+    },
   });
 }
 

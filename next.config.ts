@@ -28,6 +28,8 @@ const csp = [
   ...(dev ? [] : ["upgrade-insecure-requests"]),
 ].join("; ");
 
+export const IMAGE_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox";
+
 const securityHeaders = [
   { key: "Content-Security-Policy", value: csp },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -51,7 +53,16 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      /* Images served from this app's address (plan drawings may be SVG). Opened on their
+         own they would run as a page here, so they get no scripts and a sandbox. Later
+         rules win, so this replaces the page policy for these paths only. */
+      ...["/builder/:id/plan/:layer", "/plan-image"].map((source) => ({
+        source,
+        headers: [{ key: "Content-Security-Policy", value: IMAGE_CSP }],
+      })),
+    ];
   },
 };
 

@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { getSession, type SignedIn } from "@/lib/auth";
 import { canOpenSite } from "@/lib/authz";
+import { originAllowed } from "@/lib/app-url";
 import { isSlug } from "@/lib/site-address";
 import { loadSite } from "@/lib/site-directory";
 import { getSite, type Site } from "@/lib/sites";
@@ -47,15 +48,10 @@ export async function siteForRequest(id: string): Promise<{ session: SignedIn; s
 
 /**
  * For browser-sent POSTs to route handlers: the request must come from this
- * app's own pages. Server actions get the same check from Next.js itself.
+ * app's own pages (see originAllowed). Server actions get Next.js's own
+ * origin check, and the SameSite=Lax session cookie is not sent on
+ * cross-site POSTs either.
  */
 export function sameOrigin(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  if (!origin) return false;
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-  try {
-    return new URL(origin).host === host;
-  } catch {
-    return false;
-  }
+  return originAllowed(request.headers.get("origin"), process.env, request.headers.get("host"));
 }

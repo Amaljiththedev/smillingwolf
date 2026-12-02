@@ -7,6 +7,8 @@ import { getDashboard } from "@/lib/wordpress";
   in the scheme's own plan settings can be fetched: "base" or a layer number.
 */
 
+const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif", "image/svg+xml"]);
+
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string; layer: string }> }) {
   const { id, layer } = await params;
   const access = await siteForRequest(id);
@@ -30,10 +32,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if (!source || new URL(source, allowed).origin !== allowed) return new Response("Not found.", { status: 404 });
 
   const upstream = await fetch(source, { cache: "no-store" }).catch(() => null);
-  const type = upstream?.headers.get("content-type") ?? "";
-  if (!upstream?.ok || !type.startsWith("image/")) return new Response("Not found.", { status: 404 });
+  const type = (upstream?.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+  if (!upstream?.ok || !IMAGE_TYPES.has(type)) return new Response("Not found.", { status: 404 });
 
   return new Response(upstream.body, {
-    headers: { "Content-Type": type, "Cache-Control": "private, max-age=300" },
+    headers: {
+      "Content-Type": type,
+      "Cache-Control": "private, max-age=300",
+      "X-Content-Type-Options": "nosniff",
+    },
   });
 }

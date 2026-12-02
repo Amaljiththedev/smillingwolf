@@ -93,12 +93,17 @@ before loading anything, and a site you cannot open looks the same as one that d
 Middleware only checks the cookie signature; the real check is in the pages and actions.
 
 **Requests.** Server actions get Next.js's own origin check; the upload route checks `Origin`
-itself. Uploads are checked by type, size and first bytes. CSV downloads defuse spreadsheet
-formulas. The image proxies only fetch from the configured WordPress.
+itself against `APP_URL` (or the request's `Host`), never against `X-Forwarded-Host`, which a
+non-browser client can forge. The session cookie is `SameSite=Lax`, so it is not sent on
+cross-site POSTs either. Uploads are checked by type, size and first bytes (no SVG). CSV
+downloads defuse spreadsheet formulas. The image proxies only fetch from the configured WordPress.
 
 **Headers.** Content Security Policy (scripts only from this app; inline scripts allowed for now,
 nonces are a later step), `frame-ancestors 'none'`, `nosniff`, a strict referrer policy, a locked
-down Permissions-Policy, and HSTS in production.
+down Permissions-Policy, and HSTS in production. Every response gets them, including redirects,
+404s, downloads and static files, and `X-Powered-By` is off (`tests/headers-and-origin.test.ts`).
+Images served from the app's own address (plan drawings, which may be SVG) get a stricter policy
+instead: no scripts, sandboxed, so an SVG opened on its own cannot act as the signed-in user.
 
 ## Known gaps
 
