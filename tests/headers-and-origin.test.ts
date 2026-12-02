@@ -23,6 +23,8 @@ test("every path gets the security headers, and X-Powered-By is off", async () =
   assert.match(csp, /frame-ancestors 'none'/);
   assert.match(csp, /object-src 'none'/);
   assert.match(csp, /default-src 'self'/);
+  /* The map loads SVG plans it has drawn to PNG as data: URLs. */
+  assert.match(csp, /connect-src [^;]*data:/);
 });
 
 test("images served from this app are sandboxed with no scripts", async () => {

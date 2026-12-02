@@ -89,6 +89,27 @@ function rasterise(url: string, aspect: number): Promise<string> {
   return job;
 }
 
+/*
+  Whether a drawing is SVG. The map decodes images with createImageBitmap,
+  which cannot read SVG, so SVG must be rasterised first. A URL ending in
+  .svg says so; the app's own plan URLs (/builder/{id}/plan/base) have no
+  extension, so those are asked for their content type. The browser keeps
+  the response, so drawing it afterwards does not download it again.
+*/
+const svgCache = new Map<string, Promise<boolean>>();
+function isSvg(url: string): Promise<boolean> {
+  if (/^data:image\/svg|\.svg(\?|#|$)/i.test(url)) return Promise.resolve(true);
+  if (url.startsWith("data:") || url.startsWith("blob:")) return Promise.resolve(false);
+  let job = svgCache.get(url);
+  if (!job) {
+    job = fetch(url)
+      .then((response) => (response.headers.get("content-type") ?? "").toLowerCase().startsWith("image/svg"))
+      .catch(() => false);
+    svgCache.set(url, job);
+  }
+  return job;
+}
+
 function firstLabelLayer(map: MapLibreMap): string | undefined {
   return map.getStyle().layers?.find((l) => l.type === "symbol")?.id;
 }
@@ -526,7 +547,7 @@ export function LiveMap({
           let url: string;
           try {
             /* SVG drawings are drawn to PNG first; photos and WebP layers go straight on. */
-            url = /^data:image\/svg|\.svg(\?|#|$)/i.test(image.url) ? await rasterise(image.url, overlay.aspect) : image.url;
+            url = (await isSvg(image.url)) ? await rasterise(image.url, overlay.aspect) : image.url;
           } catch {
             continue;
           }

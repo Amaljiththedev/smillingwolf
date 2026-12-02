@@ -17,7 +17,8 @@ const csp = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   `img-src 'self' data: blob: https:${dev ? " http://localhost" : ""}`,
   "font-src 'self' data: https://fonts.gstatic.com",
-  `connect-src 'self' https:${dev ? " http://localhost ws://localhost:* ws://127.0.0.1:*" : ""}`,
+  /* data: lets the map load SVG plans it has drawn to PNG (no network involved). */
+  `connect-src 'self' data: https:${dev ? " http://localhost ws://localhost:* ws://127.0.0.1:*" : ""}`,
   "media-src 'self' blob: https:",
   "worker-src 'self' blob:",
   "frame-src https://www.youtube-nocookie.com https://player.vimeo.com",
