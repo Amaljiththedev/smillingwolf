@@ -98,7 +98,7 @@ export function People({
         <span className="inline-flex h-8 items-center rounded-lg bg-paper px-3 text-[0.8rem] text-ink">{siteName}</span>
         <h1 className="mt-4 text-[clamp(2.6rem,5vw,4.2rem)] leading-[1] text-ink">People</h1>
         <p className="mt-4 max-w-[38rem] text-[1rem] leading-[1.6] text-ink/60">
-          Everyone here can edit this site&apos;s page and read its results. The Smiling Wolf team can always open it.
+          Everyone here can edit and read the results of this consultation and the client&apos;s other consultations. The Smiling Wolf team can always open them.
         </p>
       </Reveal>
 

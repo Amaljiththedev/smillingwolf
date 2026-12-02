@@ -36,6 +36,7 @@ import { demoPins, pad, type Bounds } from "@/lib/geo";
 import { DEFAULT_CENTRE, LINE_SETS, outlineBounds, pinsInside, readSite, siteCentre } from "@/lib/site-map";
 import { isBasemap } from "@/lib/map-styles";
 import { cn } from "@/lib/utils";
+import { sendVisit, useVisitSite } from "@/components/site/visit-context";
 
 /*
   What each block looks like on the page. One branch per block kind.
@@ -53,7 +54,7 @@ import { cn } from "@/lib/utils";
 */
 
 type Props = Block["props"];
-type BlockProps = { props: Props; accent: string; editing: boolean };
+type BlockProps = { props: Props; accent: string; editing: boolean; id: string };
 
 const VARIANTS: Record<AnimationName, { initial: Record<string, number>; duration: number }> = {
   none: { initial: {}, duration: 0 },
@@ -937,9 +938,27 @@ function MapBlock({ props, accent, editing }: BlockProps) {
   );
 }
 
-function Survey({ props, accent, editing }: BlockProps) {
+function Survey({ props, accent, editing, id }: BlockProps) {
   const answers = readList(props, "answers");
   const [choice, setChoice] = useState<number | null>(null);
+  /* On a published page answers are saved; in the editor the block is a preview. */
+  const site = useVisitSite();
+  const live = !editing && site !== null;
+  const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit() {
+    if (!live || choice === null || state !== "idle") return;
+    setState("sending");
+    setError(null);
+    const problem = await sendVisit(site, "response", { answers: { [id]: answers[choice] } });
+    if (problem) {
+      setError(problem);
+      setState("idle");
+    } else {
+      setState("sent");
+    }
+  }
 
   return (
     <div className={section}>
@@ -963,7 +982,7 @@ function Survey({ props, accent, editing }: BlockProps) {
                   type="radio"
                   name={`survey-${readText(props, "question")}`}
                   checked={picked}
-                  disabled={editing}
+                  disabled={editing || state !== "idle"}
                   onChange={() => setChoice(index)}
                   className="sr-only"
                 />
@@ -979,9 +998,34 @@ function Survey({ props, accent, editing }: BlockProps) {
             );
           })}
         </div>
-        <span className={cn(button, "mt-5", !editing && choice === null && "opacity-50")} style={{ backgroundColor: accent }}>
-          Submit answer
-        </span>
+        {live ? (
+          <>
+            {state === "sent" ? (
+              <p role="status" className="mt-5 text-[0.95rem] text-ink">
+                Thank you, your answer has been saved.
+              </p>
+            ) : (
+              <button
+                type="button"
+                onClick={submit}
+                disabled={choice === null || state === "sending"}
+                className={cn(button, "mt-5 disabled:cursor-not-allowed", choice === null && "opacity-50")}
+                style={{ backgroundColor: accent }}
+              >
+                {state === "sending" ? "Sending" : "Submit answer"}
+              </button>
+            )}
+            {error && (
+              <p role="alert" className="mt-3 text-[0.88rem] text-ink">
+                {error}
+              </p>
+            )}
+          </>
+        ) : (
+          <span className={cn(button, "mt-5", !editing && choice === null && "opacity-50")} style={{ backgroundColor: accent }}>
+            Submit answer
+          </span>
+        )}
       </fieldset>
     </div>
   );
@@ -1043,7 +1087,7 @@ export function BlockRender({ block, editing = false }: { block: Block; editing?
       style={{ backgroundColor: BACKGROUNDS[style.background] }}
     >
       <Animated block={block}>
-        <Render props={visibleProps(block.props)} accent={ACCENT} editing={editing} />
+        <Render props={visibleProps(block.props)} accent={ACCENT} editing={editing} id={block.id} />
       </Animated>
     </div>
   );

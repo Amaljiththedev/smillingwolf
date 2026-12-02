@@ -129,6 +129,8 @@ CI (`.github/workflows/ci.yml`) runs all of these, plus `npm audit`, on every pu
 | `lib/session.ts` | Signed session token (pure, tested; also used by proxy.ts). |
 | `app/admin`, `lib/admin` | Smiling Wolf admin: clients, invoices, revenue. |
 | `lib/billing.ts`, `lib/stripe.ts`, `app/api/stripe/webhook` | Card payments through Stripe (test mode). |
+| `wordpress/sw-consultation` | The WordPress plugin (back end). See [`wordpress/README.md`](wordpress/README.md). |
+| `app/api/visit` | Passes visitors' answers, comments and reactions from published pages to WordPress. |
 | `proxy.ts`, `lib/csp.ts` | Per-request CSP nonce, and the first sign-in check for /builder. |
 
 ## Security model

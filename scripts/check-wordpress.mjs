@@ -44,8 +44,25 @@ const NETWORK_ROUTES = [
   "/network/sites",
   "/network/sites/:p/people",
   "/network/sites/:p/people/:p",
+  "/network/sites/:p/domain",
+  "/network/domains",
+  "/admin/clients",
+  "/admin/clients/:p",
+  "/admin/clients/:p/invoices",
+  "/admin/invoices",
+  "/admin/invoices/:p",
+  "/consultations/:p/page",
+  "/consultations/:p/page/publish",
+  "/consultations/:p/page/unpublish",
+  "/consultations/:p/dashboard",
+  "/consultations/:p/comments",
+  "/consultations/:p/comments/:p",
+  "/consultations/:p/export/:p",
+  "/consultations/:p/media",
+  "/consultations/:p/submit/response",
+  "/consultations/:p/submit/comment",
+  "/consultations/:p/submit/reaction",
 ];
-const SITE_ROUTES = ["/dashboard", "/comments", "/comments/:p", "/page", "/page/publish", "/page/unpublish", "/export/:p"];
 
 /* ---------- Output ---------- */
 
@@ -152,7 +169,7 @@ const network = await get(`${url}/wp-json/swc/v1`, false);
 const networkRoutes = normaliseRoutes(network.body);
 const missingNetwork = NETWORK_ROUTES.filter((route) => !networkRoutes.has(route));
 if (missingNetwork.length) {
-  problem(`The plugin is too old for this app. Missing: ${missingNetwork.join(", ")}`, "Update SW Consultation to 0.12.0 (at least 0.11.0).");
+  problem(`The plugin is too old for this app. Missing: ${missingNetwork.join(", ")}`, "Install SW Consultation 1.0.0 (wordpress/sw-consultation in this repository) and network-activate it.");
 } else {
   ok("Every network route the app needs is there");
 }
@@ -185,22 +202,14 @@ if (sites.status !== 200 || !Array.isArray(sites.body)) {
 ok("The app account signs in and can manage the network");
 info(`${sites.body.length} consultation site${sites.body.length === 1 ? "" : "s"} found in WordPress.`);
 
-console.log("\n5. A consultation site");
-const first = sites.body.find((site) => typeof site?.path === "string" || typeof site?.slug === "string");
-const slug = first ? String(first.path ?? first.slug).replace(/^\/+|\/+$/g, "") : "";
-if (!slug) {
-  info("No consultation sites yet, so the per-site routes were not checked. Create one in the app to finish this check.");
+console.log("\n5. A consultation");
+const first = sites.body.find((site) => typeof site?.slug === "string");
+if (!first) {
+  info("No consultations yet, so reading one was not checked. Create one in the app to finish this check.");
 } else {
-  const site = await get(`${url}/${slug}/wp-json/swc/v1`, true);
-  const siteRoutes = normaliseRoutes(site.body);
-  const missingSite = SITE_ROUTES.filter((route) => !siteRoutes.has(route));
-  if (site.status !== 200) {
-    problem(`The site "${slug}" did not answer (HTTP ${site.status}).`);
-  } else if (missingSite.length) {
-    problem(`The plugin on "${slug}" is too old. Missing: ${missingSite.join(", ")}`, "Update SW Consultation to 0.12.0.");
-  } else {
-    ok(`"${slug}" has every route the app needs (results, comments, page, publishing, downloads)`);
-  }
+  const page = await get(`${url}/wp-json/swc/v1/consultations/${first.slug}/page`, true);
+  if (page.status !== 200) problem(`Reading the consultation "${first.slug}" failed (HTTP ${page.status}).`);
+  else ok(`"${first.slug}" can be read (page, results and the rest use the same route family)`);
 }
 
 finish();

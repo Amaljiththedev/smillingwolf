@@ -94,7 +94,8 @@ async function call<T>(site: string, path: string, init: RequestInit = {}, query
 
   let response: Response;
   try {
-    response = await fetch(`${url}/${sitePath(site)}/wp-json/swc/v1${path}${qs ? `?${qs}` : ""}`, {
+    /* Every consultation is reached through the main site (plugin 1.0+): one WordPress site per client holds several. */
+    response = await fetch(`${url}/wp-json/swc/v1/consultations/${sitePath(site)}${path}${qs ? `${path.includes("?") ? "&" : "?"}${qs}` : ""}`, {
       ...init,
       cache: "no-store",
       headers: { Authorization: auth, Accept: "application/json", ...(init.headers ?? {}) },
@@ -104,11 +105,15 @@ async function call<T>(site: string, path: string, init: RequestInit = {}, query
   }
 
   if (!response.ok) {
-    const message =
-      response.status === 401 || response.status === 403
+    /* The plugin's own messages (trial cannot publish, page too big) are written for people, so pass them on. */
+    const body = (await response.json().catch(() => null)) as { code?: string; message?: string } | null;
+    const ours = typeof body?.code === "string" && body.code.startsWith("swc_") && body.code !== "swc_not_signed_in" && body.code !== "swc_forbidden";
+    const message = ours && body?.message
+      ? body.message
+      : response.status === 401 || response.status === 403
         ? "WordPress refused the app password. Check WP_API_USER and WP_API_APP_PASSWORD."
         : `WordPress answered ${response.status}.`;
-    throw new WordPressError(message, response.status);
+    throw new WordPressError(message, response.status, ours ? body?.code : undefined);
   }
   return (await response.json()) as T;
 }
@@ -340,13 +345,16 @@ export function listSchemes(): Promise<SchemeSummary[]> {
   return callNetwork<SchemeSummary[]>("/network/sites");
 }
 
-/** Makes the scheme's site; `owner` (a WordPress user id) becomes its administrator. */
-export function createScheme(name: string, slug: string, owner: number): Promise<SchemeSummary> {
+/**
+ * Makes a consultation. With `client` it goes into that client's WordPress site
+ * and counts towards their site limit (the plugin refuses it at the limit).
+ */
+export function createScheme(name: string, slug: string, owner: number, client?: string): Promise<SchemeSummary> {
   if (isDemo()) throw new WordPressError("Creating sites needs the WordPress back end. This is the demo copy.", 503);
   return callNetwork<SchemeSummary>("/network/sites", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, slug, owner }),
+    body: JSON.stringify({ name, slug, owner, ...(client ? { client } : {}) }),
   });
 }
 
@@ -383,20 +391,16 @@ export async function uploadMedia(site: string | undefined, file: { name: string
   if (isDemo()) {
     throw new WordPressError("Uploads are off in this demo copy. Use a link to the image or file instead.", 503);
   }
+  if (!site) throw new WordPressError("Save this site to WordPress before uploading files. Use a link for now.", 409);
   const { url, auth } = config();
-  const base = site ? `${url}/${sitePath(site)}` : url;
 
   let response: Response;
   try {
-    response = await fetch(`${base}/wp-json/wp/v2/media`, {
+    /* The plugin puts it in the media library of the consultation's WordPress site (its client's). */
+    response = await fetch(`${url}/wp-json/swc/v1/consultations/${sitePath(site)}/media?filename=${encodeURIComponent(file.name)}`, {
       method: "POST",
       cache: "no-store",
-      headers: {
-        Authorization: auth,
-        Accept: "application/json",
-        "Content-Type": file.type,
-        "Content-Disposition": `attachment; filename="${file.name}"`,
-      },
+      headers: { Authorization: auth, Accept: "application/json", "Content-Type": file.type },
       body: file.bytes,
       /* WordPress builds thumbnails before it answers, so give it time, but not forever. */
       signal: AbortSignal.timeout(90_000),
@@ -405,19 +409,15 @@ export async function uploadMedia(site: string | undefined, file: { name: string
     throw new WordPressError("WordPress did not answer. Try a smaller file, or check that WordPress is running.", 504);
   }
 
+  const body = (await response.json().catch(() => null)) as { id?: number; url?: string; size?: number; type?: string; code?: string; message?: string } | null;
   if (!response.ok) {
-    const message =
-      response.status === 401 || response.status === 403
-        ? "WordPress refused the upload. The app password's user needs permission to upload files."
-        : `WordPress answered ${response.status}.`;
-    throw new WordPressError(message, response.status);
+    const ours = typeof body?.code === "string" && body.code.startsWith("swc_") && body.code !== "swc_not_signed_in" && body.code !== "swc_forbidden";
+    throw new WordPressError(ours && body?.message ? body.message : `WordPress answered ${response.status}.`, response.status);
   }
-
-  const body = (await response.json()) as { id?: number; source_url?: string; mime_type?: string };
-  if (typeof body.id !== "number" || typeof body.source_url !== "string") {
+  if (typeof body?.id !== "number" || typeof body.url !== "string") {
     throw new WordPressError("WordPress did not return the uploaded file.", 502);
   }
-  return { id: body.id, url: body.source_url, size: file.bytes.byteLength, type: body.mime_type ?? file.type };
+  return { id: body.id, url: body.url, size: body.size ?? file.bytes.byteLength, type: body.type ?? file.type };
 }
 
 /* ---------- Smiling Wolf admin: clients and invoices (network admins only) ----------
@@ -479,5 +479,23 @@ export function wpSetDomain(site: string, change: { domain: string | null; conne
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(change),
+  });
+}
+
+/* ---------- What visitors send from a published page ---------- */
+
+export type VisitKind = "response" | "comment" | "reaction";
+
+/**
+ * Passes a visitor's survey answer, map comment or reaction to WordPress,
+ * which checks it against the published page. `visitor` is an anonymous id
+ * (a keyed hash of their address), never the address itself.
+ */
+export function submitVisit(site: string, kind: VisitKind, body: Record<string, unknown>, visitor: string): Promise<{ ok: true }> {
+  if (isDemo()) throw new WordPressError("This is the demo copy, so answers are not saved.", 503);
+  return call(site, `/submit/${kind}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...body, visitor }),
   });
 }

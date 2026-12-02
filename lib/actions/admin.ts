@@ -225,7 +225,7 @@ export async function createClientSiteAction(clientId: string, input: { name: st
   if (isDemo()) return { ok: false, error: "Creating sites needs the WordPress back end. This is the demo copy." };
 
   try {
-    await createScheme(name, slug, session.uid);
+    await createScheme(name, slug, session.uid, client.id);
   } catch (error) {
     return { ok: false, error: error instanceof WordPressError ? error.message : "Could not create the site. Try again." };
   }

@@ -22,5 +22,5 @@ export async function SchemeView({ slug }: { slug: string }) {
   if (!page) notFound();
   /* After a client's grace period, visitors get the data-removal warning instead (decision 5). */
   if (view === "warning") return <SiteWarning />;
-  return <PublicPage blocks={page.blocks} accent={page.accent} theme={page.theme} />;
+  return <PublicPage blocks={page.blocks} accent={page.accent} theme={page.theme} site={slug} />;
 }

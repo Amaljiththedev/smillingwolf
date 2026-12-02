@@ -1,4 +1,6 @@
-# Admin API: what the SW Consultation plugin needs to provide
+# Admin API: what the SW Consultation plugin provides
+
+Built in `wordpress/sw-consultation` (plugin 1.0.0); see `wordpress/README.md`.
 
 The Smiling Wolf admin area (`/admin` in this app) manages clients, plans, site limits and
 invoices. WordPress stays the one place this data lives. Until the plugin provides the routes
