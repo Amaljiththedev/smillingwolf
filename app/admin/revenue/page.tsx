@@ -12,14 +12,14 @@ import {
   revenueTotals,
   type PlanKey,
 } from "@/lib/admin/model";
-import { listClients, listInvoices, today } from "@/lib/admin/store";
+import { listClients, listInvoices, today, adminUsesExampleData } from "@/lib/admin/store";
 import { SCREEN } from "@/lib/layout";
-import { isDemo } from "@/lib/wordpress";
 
 export const instant = false;
 
 /* Money in, money owed, and where it comes from. Amounts are before VAT. */
 export default async function AdminRevenue() {
+  const example = await adminUsesExampleData();
   const [clients, invoices] = await Promise.all([listClients(), listInvoices()]);
   const day = await today();
   const totals = revenueTotals(invoices, day);
@@ -36,7 +36,7 @@ export default async function AdminRevenue() {
         label="Smiling Wolf admin"
         title="Revenue"
         sub="From the invoices the team records. There are no card payments yet, so money counts as received when an invoice is marked paid. Amounts are before VAT."
-        example={isDemo()}
+        example={example}
       />
 
       <div className="mt-10 grid grid-cols-2 gap-3 lg:grid-cols-4">

@@ -5,7 +5,7 @@ import { NewSite } from "@/components/builder/new-site";
 import { SiteThumbnail } from "@/components/builder/site-thumbnail";
 import { TopBar } from "@/components/builder/top-bar";
 import { getSession } from "@/lib/auth";
-import { listSites, publicBase } from "@/lib/site-directory";
+import { listSites, publicBase, sitesDomain } from "@/lib/site-directory";
 import type { Site } from "@/lib/sites";
 import { isDemo } from "@/lib/wordpress";
 import { SCREEN } from "@/lib/layout";
@@ -81,10 +81,14 @@ export default async function BuilderHome() {
               its results.
             </p>
           </div>
-          <NewSite
-            base={base}
-            disabledReason={isDemo() ? "Creating sites needs the WordPress back end (WP_API_URL)." : error}
-          />
+          {/* Only the Smiling Wolf team creates sites for now; clients do not see the button. */}
+          {session.admin && (
+            <NewSite
+              base={base}
+              sitesDomain={sitesDomain()}
+              disabledReason={isDemo() ? "Creating sites needs the WordPress back end (WP_API_URL)." : error}
+            />
+          )}
         </div>
 
         {error && (

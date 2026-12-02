@@ -1,4 +1,4 @@
-import { PAYMENT_TERMS_DAYS, PRICES, TRIAL_DAYS, addDays, type Client, type Invoice } from "./model";
+import { PAYMENT_TERMS_DAYS, PRICES, SINGLE_LIVE_DAYS, TRIAL_DAYS, addDays, type Client, type Invoice } from "./model";
 
 /*
   Example clients and invoices for the demo copy (no WordPress). Every name,
@@ -56,6 +56,7 @@ export function demoData(today: string): { clients: Client[]; invoices: Invoice[
       contactEmail: "tom@millbrook.example",
       plan: "single",
       status: "active",
+      paidUntil: addDays(monthsAgo(4), SINGLE_LIVE_DAYS),
       siteQuota: 1,
       sites: ["millbrook-yards"],
       monthlyValue: null,
@@ -101,6 +102,7 @@ export function demoData(today: string): { clients: Client[]; invoices: Invoice[
       contactEmail: "jo@riverside.example",
       plan: "monthly",
       status: "past_due",
+      graceFrom: addDays(today, -12),
       siteQuota: 2,
       sites: [],
       monthlyValue: null,

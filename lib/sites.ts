@@ -41,8 +41,10 @@ export type Brand = {
 export type Site = {
   id: string;
   name: string;
-  /** Subdomain or custom domain the consultation is served on. */
+  /** Subdomain or custom domain the consultation is served on, for showing to people. */
   domain: string;
+  /** The full address to open it at, when it differs from the app's /{wordpress} path. */
+  url?: string;
   status: "draft" | "live";
   /**
    * The scheme's site in the WordPress back end (multisite path, e.g. "market-hill").

@@ -3,15 +3,15 @@ import { notFound } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { PageHeader } from "@/components/admin/ui";
 import { getSession } from "@/lib/auth";
-import { listClients } from "@/lib/admin/store";
+import { listClients, adminUsesExampleData } from "@/lib/admin/store";
 import { SCREEN } from "@/lib/layout";
 import { listSites } from "@/lib/site-directory";
-import { isDemo } from "@/lib/wordpress";
 
 export const instant = false;
 
 /* Every consultation site, which client it belongs to, and whether it is live. */
 export default async function AdminSites() {
+  const example = await adminUsesExampleData();
   const session = await getSession();
   if (!session?.admin) notFound();
   const [{ sites, error }, clients] = await Promise.all([listSites(session), listClients()]);
@@ -25,7 +25,7 @@ export default async function AdminSites() {
         label="Smiling Wolf admin"
         title="Sites"
         sub={`${sites.length} consultation ${sites.length === 1 ? "site" : "sites"}, ${live} live. Open one to edit its page or read its results.`}
-        example={isDemo()}
+        example={example}
       />
       {error && (
         <p role="alert" className="mt-6 rounded-xl bg-coral/25 px-4 py-3 text-[0.9rem] text-ink">

@@ -3,7 +3,7 @@ import { canOpenSite, type Viewer } from "@/lib/authz";
 import { cache } from "react";
 import { isBlockKind, newBlock } from "@/lib/blocks";
 import { isEditorState } from "@/lib/editor";
-import { isSlug } from "@/lib/site-address";
+import { isSlug, normaliseSitesDomain, siteAddress } from "@/lib/site-address";
 import { DEMO_SITES, getSite, type Block, type Site } from "@/lib/sites";
 import { themeById } from "@/lib/themes";
 import { WordPressError, getSchemePage, isDemo, listSchemes, type SchemeSummary, type StoredPage } from "@/lib/wordpress";
@@ -33,9 +33,14 @@ export async function publicBase(): Promise<string> {
   return `${proto}://${host}`;
 }
 
+/** SITES_DOMAIN, cleaned: the domain sites get subdomains of, or null to use base/slug addresses. */
+export function sitesDomain(): string | null {
+  return normaliseSitesDomain(process.env.SITES_DOMAIN);
+}
+
 /** The address without the protocol, for showing to people. */
 export function displayAddress(base: string, slug: string): string {
-  return `${base.replace(/^https?:\/\//, "")}/${slug}`;
+  return siteAddress(slug, { sitesDomain: sitesDomain(), base }).display;
 }
 
 /** A first page for a new scheme, so the editor never opens empty. */
@@ -66,6 +71,7 @@ function summaryToSite(summary: SchemeSummary, base: string): Site {
     id: summary.slug,
     name: summary.name,
     domain: displayAddress(base, summary.slug),
+    url: siteAddress(summary.slug, { sitesDomain: sitesDomain(), base }).url,
     status: summary.published ? "live" : "draft",
     wordpress: summary.slug,
     brand: { accent: DEFAULT_ACCENT, logoText: summary.name },

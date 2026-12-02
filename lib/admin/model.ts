@@ -5,9 +5,9 @@
   (tests/admin-revenue.test.ts). Money is always whole pence, so sums never
   drift; formatPence() turns it into pounds for display.
 
-  Prices are the ones set by the Smiling Wolf team (Dec 2026). The trial's
-  length and the monthly plan's default site limit are suggestions still to be
-  confirmed (see the blueprint's decisions page), so they live here, in one place.
+  Prices and plan rules are the ones set by the Smiling Wolf team (Dec 2026,
+  see docs/decisions.md). The monthly plan's default site limit is still a
+  suggestion. They all live here, in one place.
 */
 
 export type PlanKey = "trial" | "single" | "monthly" | "programme";
@@ -34,6 +34,13 @@ export type Client = {
   /** YYYY-MM-DD, trial clients only. */
   trialEndsAt: string | null;
   notes: string;
+  /** Single plan: the last day its site is paid for (a year after payment, later when extended). */
+  paidUntil?: string | null;
+  /** The day payment stopped (overdue, paused, or a one-off ran out). The grace period counts from here. */
+  graceFrom?: string | null;
+  /** Set when the client pays by card (Stripe); absent for invoice-only clients. */
+  stripeCustomerId?: string | null;
+  stripeSubscriptionId?: string | null;
 };
 
 export type Invoice = {
@@ -49,6 +56,8 @@ export type Invoice = {
   issuedAt: string;
   dueAt: string;
   paidAt: string | null;
+  /** The Stripe payment or invoice this records, so a repeated message never records it twice. */
+  reference?: string | null;
 };
 
 export const PRICES = {
@@ -65,8 +74,12 @@ export const PLANS: Record<PlanKey, { label: string; price: string; defaultQuota
   programme: { label: "Programme", price: "Price on application", defaultQuota: 5, canPublish: true },
 };
 
-/** Suggested; to be confirmed by the team. */
-export const TRIAL_DAYS = 14;
+/** Decision 1: a free trial is one site, drafts only, for up to 30 days. */
+export const TRIAL_DAYS = 30;
+/** Decision 2: a one-off site stays live for up to a year, and can be extended by paying for more hosting. */
+export const SINGLE_LIVE_DAYS = 365;
+/** Decision 5: when payment stops, sites stay live this long, then show a warning page. */
+export const GRACE_DAYS = 30;
 export const PAYMENT_TERMS_DAYS = 30;
 
 export const STATUS_LABELS: Record<ClientStatus, string> = {
@@ -224,10 +237,67 @@ export function collectedByPlan(clients: Client[], invoices: Invoice[], today: s
 
 export type Attention = { clientId: string; tone: "critical" | "warning"; reason: string };
 
+function formatDayShort(day: string): string {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+/* ---------- Where a client stands (decisions 2 and 5) ---------- */
+
+export type Standing =
+  | { state: "trial"; endsAt: string | null }
+  | { state: "live"; until: string | null }
+  | { state: "grace"; since: string; endsAt: string; daysLeft: number }
+  | { state: "suspended"; since: string; endedAt: string }
+  | { state: "closed" };
+
+/**
+ * Whether a client's sites are paid for, in their grace period, or past it.
+ * Payment stops when the client is marked overdue or paused, or when a
+ * one-off site reaches its paid-until date. Sites stay live for GRACE_DAYS
+ * after that, then visitors see a warning page instead.
+ */
+export function standing(client: Pick<Client, "status" | "plan" | "paidUntil" | "graceFrom" | "trialEndsAt">, today: string): Standing {
+  if (client.status === "closed") return { state: "closed" };
+  if (client.status === "trial") return { state: "trial", endsAt: client.trialEndsAt };
+  const unpaid = client.status === "past_due" || client.status === "paused";
+  const expired = client.plan === "single" && client.paidUntil ? addDays(client.paidUntil, 1) : null;
+  let since: string | null = null;
+  if (unpaid) since = client.graceFrom ?? today;
+  if (expired && expired <= today) since = since && since < expired ? since : expired;
+  if (!since) return { state: "live", until: client.plan === "single" ? (client.paidUntil ?? null) : null };
+  const endsAt = addDays(since, GRACE_DAYS);
+  if (today <= endsAt) return { state: "grace", since, endsAt, daysLeft: daysBetween(today, endsAt) };
+  return { state: "suspended", since, endedAt: endsAt };
+}
+
+/** What visitors see on a client's published sites. Trials never publish, so they are not covered. */
+export function publicView(state: Standing["state"]): "page" | "warning" {
+  return state === "suspended" || state === "closed" ? "warning" : "page";
+}
+
+/** The grace start to store when a client's status changes. */
+export function nextGraceFrom(previous: Pick<Client, "status" | "graceFrom">, status: ClientStatus, today: string): string | null {
+  if (status === "past_due" || status === "paused") return previous.graceFrom ?? today;
+  return null;
+}
+
 export function needsAttention(clients: Client[], invoices: Invoice[], today: string): Attention[] {
   const out: Attention[] = [];
   for (const client of clients) {
     if (client.status === "closed") continue;
+    const where = standing(client, today);
+    if (where.state === "suspended") {
+      out.push({ clientId: client.id, tone: "critical", reason: `Grace period ended ${formatDayShort(where.endedAt)}: visitors see the warning page` });
+    } else if (where.state === "grace") {
+      out.push({
+        clientId: client.id,
+        tone: where.daysLeft <= 7 ? "critical" : "warning",
+        reason: where.daysLeft === 0 ? "Grace period ends today" : `In grace period: ${where.daysLeft} ${where.daysLeft === 1 ? "day" : "days"} until the warning page`,
+      });
+    } else if (where.state === "live" && where.until) {
+      const left = daysBetween(today, where.until);
+      if (left <= 30) out.push({ clientId: client.id, tone: "warning", reason: `Hosting paid until ${formatDayShort(where.until)} (${left} ${left === 1 ? "day" : "days"})` });
+    }
     const overdue = invoices.filter((invoice) => invoice.clientId === client.id && invoiceState(invoice, today) === "overdue");
     if (overdue.length) {
       const total = overdue.reduce((sum, invoice) => sum + invoice.amount, 0);
@@ -236,8 +306,6 @@ export function needsAttention(clients: Client[], invoices: Invoice[], today: st
         tone: "critical",
         reason: `${overdue.length} overdue ${overdue.length === 1 ? "invoice" : "invoices"} (${formatPence(total)})`,
       });
-    } else if (client.status === "past_due") {
-      out.push({ clientId: client.id, tone: "critical", reason: "Marked as payment overdue" });
     }
     if (client.status === "trial" && client.trialEndsAt) {
       const left = daysBetween(today, client.trialEndsAt);
@@ -251,4 +319,13 @@ export function needsAttention(clients: Client[], invoices: Invoice[], today: st
     }
   }
   return out.sort((a, b) => (a.tone === b.tone ? 0 : a.tone === "critical" ? -1 : 1));
+}
+
+/** Why the team cannot add another site for this client right now, or null when it can. */
+export function siteLimitProblem(client: Pick<Client, "status" | "sites" | "siteQuota">): string | null {
+  if (client.status === "closed") return "This client is closed. Reopen them before adding a site.";
+  if (client.sites.length >= client.siteQuota) {
+    return `This client has reached its limit of ${client.siteQuota} ${client.siteQuota === 1 ? "site" : "sites"}. Raise the site limit first.`;
+  }
+  return null;
 }

@@ -31,6 +31,8 @@ folder: `docker compose up -d`, then `bash setup.sh`) and set the WordPress valu
 | `WP_API_USER`, `WP_API_APP_PASSWORD` | A network (super) admin account used only by this server, and its application password. |
 | `APP_URL` | This app's address, for links in reset and invite emails, e.g. `https://app.smilingwolf.co.uk`. **Required in production** for those emails. |
 | `PUBLIC_SITE_URL` | Address of published pages, e.g. `https://www.smilingwolf.co.uk`. Defaults to the request's host. |
+| `SITES_DOMAIN` | Gives each site its own subdomain: `consultation.smilingwolf.co.uk` serves `millbrook` at `millbrook.consultation.smilingwolf.co.uk`, and old `/millbrook` links redirect there. Needs a wildcard DNS record (`*.` that domain) and certificate. Changing domain later is only this setting. Locally: `localhost:3000`. |
+| `CUSTOM_DOMAIN_TARGET` | Clients' own domains: the host name they point a CNAME record at, e.g. `sites.consultation.smilingwolf.co.uk`. When set, any other host's home page is looked up as a client domain (set in the editor's page settings). The hosting must issue a certificate per client domain. |
 | `DEMO_LOGIN_PASSWORD` | Demo copy only: the password that lets people in. |
 | `NEXT_PUBLIC_AERIAL_*` | Optional aerial base map tiles for the map block. |
 
@@ -38,11 +40,41 @@ folder: `docker compose up -d`, then `bash setup.sh`) and set the WordPress valu
 
 For the Smiling Wolf team (WordPress network admins) only; anyone else gets "not found".
 Overview, clients (plan, status, site limit, contact, invoices), every site, and revenue
-(recurring each month, collected, unpaid, overdue, by month and by plan). Revenue comes from the
-invoices the team records; there are no card payments yet. Prices and plan rules are in
+(recurring each month, collected, unpaid, overdue, by month and by plan). Revenue comes from
+invoices: ones the team records, and ones added automatically when a client pays by card
+(below). The team's business decisions are in [`docs/decisions.md`](docs/decisions.md). Prices and plan rules are in
 `lib/admin/model.ts` (pure, tested in `tests/admin-revenue.test.ts`). Data lives in WordPress
 through the routes in [`docs/admin-api.md`](docs/admin-api.md); until the plugin provides them,
-the demo copy shows example clients, kept in memory until the server restarts.
+the admin shows example clients, kept in memory until the server restarts.
+
+### Card payments (Stripe, test mode)
+
+On a client's admin page, **Card payments** makes a Stripe payment link: the £1,200 one-off, or
+£199 per site a month as a subscription. The team sends the link to the client; Stripe hosts the
+card form, so card details never reach this app. When Stripe confirms a payment it calls
+`/api/stripe/webhook`, which checks Stripe's signature, records a paid invoice (never twice for
+the same payment) and makes the client Active. A failed or cancelled subscription marks the client
+"Payment overdue", which starts the grace period. Rules are in `lib/billing.ts` (tested in
+`tests/billing.test.ts`), Stripe calls in `lib/stripe.ts`.
+
+Only Stripe **test** keys are accepted for now. To try it on this computer:
+
+1. Create a Stripe account and stay in test mode. Copy the secret key (`sk_test_...`) into
+   `STRIPE_SECRET_KEY` in `.env.local`.
+2. Install the Stripe CLI and forward payments to the app:
+
+   ```bash
+   stripe listen --forward-to localhost:3000/api/stripe/webhook
+   ```
+
+   It prints a signing secret (`whsec_...`): put it in `STRIPE_WEBHOOK_SECRET` and restart
+   `npm run dev`.
+3. Make a payment link on a client's page and pay with the test card 4242 4242 4242 4242.
+
+When the app is hosted, add the endpoint `https://<app address>/api/stripe/webhook` in the Stripe
+dashboard (events: `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed`,
+`customer.subscription.deleted`) and use its signing secret instead. Still to decide: whether
+Stripe adds VAT to card payments.
 
 ### Connecting the online WordPress
 
@@ -96,6 +128,7 @@ CI (`.github/workflows/ci.yml`) runs all of these, plus `npm audit`, on every pu
 | `lib/authz.ts` | Who may open or create what (pure, tested). |
 | `lib/session.ts` | Signed session token (pure, tested; also used by proxy.ts). |
 | `app/admin`, `lib/admin` | Smiling Wolf admin: clients, invoices, revenue. |
+| `lib/billing.ts`, `lib/stripe.ts`, `app/api/stripe/webhook` | Card payments through Stripe (test mode). |
 | `proxy.ts`, `lib/csp.ts` | Per-request CSP nonce, and the first sign-in check for /builder. |
 
 ## Security model

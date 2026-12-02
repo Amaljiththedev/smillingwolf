@@ -21,8 +21,9 @@ test("browser-only examples are open to everyone signed in", () => {
   assert.equal(canOpenSite(client, undefined), true);
 });
 
-test("signed-in accounts may create sites, the demo copy cannot", () => {
+test("only the Smiling Wolf team may create sites, and not in the demo copy", () => {
   assert.equal(canCreateSites(admin), true);
-  assert.equal(canCreateSites(client), true);
+  assert.equal(canCreateSites(client), false);
+  assert.equal(canCreateSites(demo), false);
   assert.equal(canCreateSites({ ...demo, admin: false }), false);
 });

@@ -934,6 +934,7 @@ export function Inspector({
   onClose,
   onMove,
   position,
+  pageExtra,
 }: {
   block: Block | null;
   accent: string;
@@ -949,6 +950,8 @@ export function Inspector({
   onMove?: (step: -1 | 1) => void;
   /** The selected block's place on the page, for the move buttons. */
   position?: { index: number; count: number };
+  /** Extra page settings shown under the theme and colour (the site's addresses). */
+  pageExtra?: React.ReactNode;
 }) {
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto px-5 py-5">
@@ -1000,7 +1003,10 @@ export function Inspector({
       {block ? (
         <BlockFields key={block.id} block={block} accent={accent} siteId={siteId} onUpdate={onUpdate} />
       ) : (
-        <PageSettings accent={accent} theme={theme} onAccent={onAccent} onTheme={onTheme} />
+        <>
+          <PageSettings accent={accent} theme={theme} onAccent={onAccent} onTheme={onTheme} />
+          {pageExtra}
+        </>
       )}
     </div>
   );

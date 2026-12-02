@@ -2,15 +2,15 @@ import Link from "next/link";
 import { ArrowRight, CircleAlert, TriangleAlert } from "lucide-react";
 import { Empty, InvoiceChip, PageHeader, Panel, Stat, formatDay } from "@/components/admin/ui";
 import { formatPence, invoiceState, monthlyRecurring, needsAttention, revenueTotals } from "@/lib/admin/model";
-import { listClients, listInvoices, today } from "@/lib/admin/store";
+import { listClients, listInvoices, today, adminUsesExampleData } from "@/lib/admin/store";
 import { SCREEN } from "@/lib/layout";
 import { cn } from "@/lib/utils";
-import { isDemo } from "@/lib/wordpress";
 
 export const instant = false;
 
 /* The admin's front page: the money, the clients, and what needs doing today. */
 export default async function AdminOverview() {
+  const example = await adminUsesExampleData();
   const [clients, invoices] = await Promise.all([listClients(), listInvoices()]);
   const day = await today();
   const totals = revenueTotals(invoices, day);
@@ -29,7 +29,7 @@ export default async function AdminOverview() {
         label="Smiling Wolf admin"
         title="Overview"
         sub={`Today is ${formatDay(day)}. Clients, money and anything that needs the team's attention.`}
-        example={isDemo()}
+        example={example}
         actions={
           <Link href="/admin/clients?new=1" className="inline-flex h-11 items-center gap-2 rounded-xl bg-ink px-5 text-[0.92rem] text-white transition-colors hover:bg-[#2c322c]">
             Add a client

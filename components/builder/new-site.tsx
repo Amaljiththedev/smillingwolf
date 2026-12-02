@@ -6,7 +6,7 @@ import { useEffect, useId, useState, useTransition } from "react";
 import { CharCount, DraftNote, FieldError, focusFirst, invalidClass } from "@/components/ui/form-bits";
 import { createSite } from "@/lib/actions/pages";
 import { useFormDraft } from "@/lib/form-draft";
-import { slugProblem, slugify } from "@/lib/site-address";
+import { siteAddress, slugProblem, slugify } from "@/lib/site-address";
 import { cn } from "@/lib/utils";
 import { checkNewSite, titleProblem, tidy, type FieldErrors } from "@/lib/validation";
 
@@ -16,7 +16,7 @@ import { checkNewSite, titleProblem, tidy, type FieldErrors } from "@/lib/valida
   editor opens on it.
 */
 
-export function NewSite({ base, disabledReason }: { base: string; disabledReason: string | null }) {
+export function NewSite({ base, sitesDomain, disabledReason }: { base: string; sitesDomain: string | null; disabledReason: string | null }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -34,12 +34,12 @@ export function NewSite({ base, disabledReason }: { base: string; disabledReason
         <Plus className="size-4" aria-hidden="true" />
         New site
       </button>
-      {open && <NewSiteDialog base={base} onClose={() => setOpen(false)} />}
+      {open && <NewSiteDialog base={base} sitesDomain={sitesDomain} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function NewSiteDialog({ base, onClose }: { base: string; onClose: () => void }) {
+function NewSiteDialog({ base, sitesDomain, onClose }: { base: string; sitesDomain: string | null; onClose: () => void }) {
   const router = useRouter();
   const titleId = useId();
   const nameId = useId();
@@ -59,7 +59,8 @@ function NewSiteDialog({ base, onClose }: { base: string; onClose: () => void })
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, pending]);
 
-  const address = slug || "your-site-name";
+  const address = siteAddress(slug || "your-site-name", { sitesDomain, base }).display;
+  const root = base.replace(/^https?:\/\//, "");
   /* The address is checked as it is typed; the name once the field is left or the form is sent. */
   const problem = errors.slug ?? (slug ? slugProblem(slug) : null);
 
@@ -130,7 +131,7 @@ function NewSiteDialog({ base, onClose }: { base: string; onClose: () => void })
           Web address
         </label>
         <div className={cn("mt-2 flex h-12 items-center overflow-hidden rounded-xl bg-paper focus-within:ring-2 focus-within:ring-ink/20", invalidClass(problem))}>
-          <span className="shrink-0 truncate border-r border-ink/10 px-3 text-[0.82rem] leading-[3rem] text-ink/50">{base.replace(/^https?:\/\//, "")}/</span>
+          {!sitesDomain && <span className="shrink-0 truncate border-r border-ink/10 px-3 text-[0.82rem] leading-[3rem] text-ink/50">{root}/</span>}
           <input
             id={slugId}
             value={slug}
@@ -146,10 +147,11 @@ function NewSiteDialog({ base, onClose }: { base: string; onClose: () => void })
             className="h-full min-w-0 flex-1 bg-transparent px-3 text-[0.92rem] text-ink outline-none"
             aria-describedby={`${slugId}-hint`}
           />
+          {sitesDomain && <span className="shrink-0 truncate border-l border-ink/10 px-3 text-[0.82rem] leading-[3rem] text-ink/50">.{sitesDomain}</span>}
         </div>
         <p id={`${slugId}-hint`} className={cn("mt-1.5 flex items-center gap-1.5 text-[0.76rem]", problem ? "text-[#b3261e]" : "text-ink/55")}>
           <Globe className="size-3.5 shrink-0" aria-hidden="true" />
-          {problem ?? `Visitors will find it at ${base.replace(/^https?:\/\//, "")}/${address}`}
+          {problem ?? `Visitors will find it at ${address}`}
         </p>
 
         {error && (

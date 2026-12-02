@@ -16,6 +16,7 @@ import { Check, CloudOff, ExternalLink, Loader2, Plus, SlidersHorizontal } from 
 import { SiteNavExtra } from "@/components/dashboard/site-nav";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Canvas } from "@/components/builder/canvas";
+import { DomainSettings } from "@/components/builder/domain-settings";
 import { Inspector } from "@/components/builder/inspector";
 import { Palette } from "@/components/builder/palette";
 import { Tour, useTourSeen } from "@/components/builder/tour";
@@ -24,6 +25,7 @@ import { publishPage, savePage, unpublishPage } from "@/lib/actions/pages";
 import { editorReducer, initialState, type EditorState } from "@/lib/editor";
 import { readSaved, writeSaved } from "@/lib/page-store";
 import type { Session } from "@/lib/session";
+import type { DomainState } from "@/lib/actions/domains";
 import type { BlockKind, Site } from "@/lib/sites";
 import { cn } from "@/lib/utils";
 
@@ -108,7 +110,7 @@ function useServerSave(site: Site, content: PageContent): ServerSave {
 
 function PublishControls({ site, server }: { site: Site; server: ServerSave }) {
   const live = Boolean(server.publishedAt);
-  const href = `/${site.wordpress}`;
+  const href = site.url ?? `/${site.wordpress}`;
   return (
     <div className="flex shrink-0 items-center gap-2">
       <span
@@ -164,7 +166,8 @@ function PublishControls({ site, server }: { site: Site; server: ServerSave }) {
   );
 }
 
-export function Editor({ site, session }: { site: Site; session: Pick<Session, "email" | "name"> }) {
+export function Editor({ site, session, domain }: { site: Site; session: Pick<Session, "email" | "name">; domain: DomainState }) {
+  const addresses = <DomainSettings siteId={site.id} address={site.domain} initial={domain} />;
   const [state, dispatch] = useReducer(editorReducer, site, initialState);
   const [draggingKind, setDraggingKind] = useState<BlockKind | null>(null);
 
@@ -376,6 +379,7 @@ export function Editor({ site, session }: { site: Site; session: Pick<Session, "
             theme={state.theme}
             onTheme={(id) => dispatch({ type: "theme", id })}
             siteId={site.id}
+            pageExtra={addresses}
             position={position}
             onMove={(step) => selected && moveBlock(selected.id, step)}
             onUpdate={(key, value) =>
@@ -450,6 +454,7 @@ export function Editor({ site, session }: { site: Site; session: Pick<Session, "
                   theme={state.theme}
                   onTheme={(id) => dispatch({ type: "theme", id })}
                   siteId={site.id}
+                  pageExtra={addresses}
                   position={position}
                   onMove={(step) => selected && moveBlock(selected.id, step)}
                   onUpdate={(key, value) =>

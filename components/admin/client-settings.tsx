@@ -12,8 +12,8 @@ import { Labeled, a11y } from "./fields";
 
 const field = "h-11 w-full rounded-xl bg-white px-3.5 text-[0.92rem] text-ink placeholder:text-ink/40 focus:outline-none focus:ring-2 focus:ring-ink/20";
 
-type Field = "plan" | "status" | "siteQuota" | "monthlyValue" | "contactName" | "contactEmail" | "notes";
-const ORDER: Field[] = ["plan", "status", "siteQuota", "monthlyValue", "contactName", "contactEmail", "notes"];
+type Field = "plan" | "status" | "siteQuota" | "monthlyValue" | "paidUntil" | "contactName" | "contactEmail" | "notes";
+const ORDER: Field[] = ["plan", "status", "siteQuota", "monthlyValue", "paidUntil", "contactName", "contactEmail", "notes"];
 
 /* Plan, status, site limit, contact and notes for one client. Saves as one change; unsaved edits are kept as a draft. */
 export function ClientSettings({ client }: { client: Client }) {
@@ -27,6 +27,7 @@ export function ClientSettings({ client }: { client: Client }) {
     contactName: client.contactName,
     contactEmail: client.contactEmail,
     notes: client.notes,
+    paidUntil: client.paidUntil ?? "",
   });
   const values = draft.values;
   const plan = (values.plan in PLANS ? values.plan : client.plan) as PlanKey;
@@ -42,14 +43,14 @@ export function ClientSettings({ client }: { client: Client }) {
   }
 
   function blur(name: Field) {
-    const checked = checkClient(values, name === "monthlyValue" ? ["plan", "monthlyValue"] : [name]);
+    const checked = checkClient(values, name === "monthlyValue" || name === "paidUntil" ? ["plan", name] : [name]);
     setErrors((previous) => ({ ...previous, [name]: checked.ok ? undefined : checked.errors[name] }));
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
-    const changes = { ...values, plan, monthlyValue: plan === "programme" ? values.monthlyValue : "" };
+    const changes = { ...values, plan, monthlyValue: plan === "programme" ? values.monthlyValue : "", paidUntil: plan === "single" ? values.paidUntil : "" };
     const checked = checkClient(changes, ORDER);
     if (!checked.ok) {
       setErrors(checked.errors);
@@ -133,6 +134,20 @@ export function ClientSettings({ client }: { client: Client }) {
           className={cn(field, invalidClass(errors.monthlyValue))}
         />
       </Labeled>
+      {plan === "single" && (
+        <Labeled id={fieldId("paidUntil")} label="Hosting paid until" note="(one-off sites; move it on to extend)" error={errors.paidUntil} className="sm:col-span-2">
+          <input
+            {...a11y(fieldId("paidUntil"), errors.paidUntil)}
+            type="date"
+            min="2000-01-01"
+            max="2100-12-31"
+            value={values.paidUntil}
+            onChange={(event) => change("paidUntil", event.target.value)}
+            onBlur={() => blur("paidUntil")}
+            className={cn(field, "sm:max-w-[16rem]", invalidClass(errors.paidUntil))}
+          />
+        </Labeled>
+      )}
       <Labeled id={fieldId("contactName")} label="Contact name" error={errors.contactName}>
         <input
           {...a11y(fieldId("contactName"), errors.contactName)}

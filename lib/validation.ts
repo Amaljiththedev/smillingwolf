@@ -240,7 +240,7 @@ export const PLAN_KEYS = ["trial", "single", "monthly", "programme"] as const;
 export const QUOTA_MAX = 200;
 export const NOTES_MAX = 2000;
 
-type ClientField = "name" | "kind" | "plan" | "status" | "contactName" | "contactEmail" | "siteQuota" | "monthlyValue" | "notes";
+type ClientField = "name" | "kind" | "plan" | "status" | "contactName" | "contactEmail" | "siteQuota" | "monthlyValue" | "notes" | "paidUntil";
 
 export type ClientInputValues = {
   name?: unknown;
@@ -252,6 +252,7 @@ export type ClientInputValues = {
   siteQuota?: unknown;
   monthlyValue?: unknown;
   notes?: unknown;
+  paidUntil?: unknown;
 };
 
 export type CheckedClient = {
@@ -264,6 +265,7 @@ export type CheckedClient = {
   siteQuota: number;
   monthlyValue: number | null;
   notes: string;
+  paidUntil: string | null;
 };
 
 const oneOf = <T extends string>(list: readonly T[], value: unknown): value is T => typeof value === "string" && (list as readonly string[]).includes(value);
@@ -316,6 +318,15 @@ export function checkClient(input: ClientInputValues, only?: readonly ClientFiel
     } else {
       value.monthlyValue = null;
     }
+  }
+  if (wants("paidUntil")) {
+    /* One-off sites only: the last day the hosting is paid for. */
+    const plan = value.plan ?? input.plan;
+    const day = tidy(input.paidUntil);
+    if (plan !== "single") value.paidUntil = null;
+    else if (!day) value.paidUntil = null;
+    else if (!isDay(day)) errors.paidUntil = "Enter a real date.";
+    else value.paidUntil = day;
   }
   if (wants("notes")) {
     value.notes = tidy(input.notes, true);

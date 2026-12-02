@@ -2,13 +2,13 @@ import { ClientsTable, type ClientRow } from "@/components/admin/clients-table";
 import { NewClient } from "@/components/admin/new-client";
 import { PageHeader } from "@/components/admin/ui";
 import { invoiceState } from "@/lib/admin/model";
-import { listClients, listInvoices, today } from "@/lib/admin/store";
+import { listClients, listInvoices, today, adminUsesExampleData } from "@/lib/admin/store";
 import { SCREEN } from "@/lib/layout";
-import { isDemo } from "@/lib/wordpress";
 
 export const instant = false;
 
 export default async function AdminClients({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
+  const example = await adminUsesExampleData();
   const [{ new: startNew }, clients, invoices] = await Promise.all([searchParams, listClients(), listInvoices()]);
   const day = await today();
   const rows: ClientRow[] = clients.map((client) => {
@@ -29,7 +29,7 @@ export default async function AdminClients({ searchParams }: { searchParams: Pro
         label="Smiling Wolf admin"
         title="Clients"
         sub="Every council, developer and team using Openplan: their plan, site limit and what they owe."
-        example={isDemo()}
+        example={example}
         actions={<NewClient startOpen={startNew === "1"} />}
       />
       <div className="mt-10">

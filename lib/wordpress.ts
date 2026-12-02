@@ -210,6 +210,37 @@ async function callNetwork<T>(path: string, init: RequestInit = {}): Promise<T> 
   return (await response.json()) as T;
 }
 
+/*
+  Whether the plugin offers the admin routes (docs/admin-api.md). Until it
+  does, the admin area keeps using example data even when the rest of the app
+  is connected. Checked at most once a minute (every five once found), so a
+  plugin update is picked up without a restart.
+*/
+let adminRoutes: { value: boolean; until: number } | null = null;
+
+export async function wpHasAdminRoutes(): Promise<boolean> {
+  if (isDemo()) return false;
+  const now = Date.now();
+  if (adminRoutes && now < adminRoutes.until) return adminRoutes.value;
+  let value = false;
+  try {
+    const { url, auth } = config();
+    const response = await fetch(`${url}/wp-json/swc/v1`, {
+      cache: "no-store",
+      headers: { Authorization: auth, Accept: "application/json" },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (response.ok) {
+      const body = (await response.json()) as { routes?: Record<string, unknown> };
+      value = Object.keys(body.routes ?? {}).includes("/swc/v1/admin/clients");
+    }
+  } catch {
+    value = false;
+  }
+  adminRoutes = { value, until: now + (value ? 300_000 : 60_000) };
+  return value;
+}
+
 /* ---------- Accounts (sign-in is checked by WordPress) ---------- */
 
 /** A WordPress account as the app sees it. */
@@ -394,7 +425,8 @@ export async function uploadMedia(site: string | undefined, file: { name: string
    Demo mode never reaches these: lib/admin/store.ts serves example data instead. */
 
 export type ClientInput = Omit<Client, "id" | "createdAt">;
-export type InvoiceInput = Pick<Invoice, "description" | "amount" | "issuedAt" | "dueAt" | "status">;
+export type InvoiceInput = Pick<Invoice, "description" | "amount" | "issuedAt" | "dueAt" | "status"> &
+  Partial<Pick<Invoice, "paidAt" | "reference">>;
 
 export function wpListClients(): Promise<Client[]> {
   return callNetwork<Client[]>("/admin/clients");
@@ -430,5 +462,22 @@ export function wpUpdateInvoice(id: string, patch: Pick<Invoice, "status"> & { p
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(patch),
+  });
+}
+
+/* ---------- Clients' own domains (docs/admin-api.md) ---------- */
+
+export type SiteDomain = { site: string; domain: string; connected: boolean; checkedAt: string | null };
+
+export function wpListDomains(): Promise<SiteDomain[]> {
+  return callNetwork<SiteDomain[]>("/network/domains");
+}
+
+/** Sets (or, with null, removes) a scheme's own domain. The plugin refuses a domain another site uses. */
+export function wpSetDomain(site: string, change: { domain: string | null; connected?: boolean; checkedAt?: string | null }): Promise<SiteDomain | null> {
+  return callNetwork<SiteDomain | null>(`/network/sites/${sitePath(site)}/domain`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(change),
   });
 }

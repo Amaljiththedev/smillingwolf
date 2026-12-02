@@ -10,7 +10,7 @@ export const RESERVED_SLUGS = new Set([
   "plan-image", "fonts", "static", "public", "assets", "images", "favicon-ico", "robots-txt", "sitemap",
   "wp-admin", "wp-json", "wp-content", "wp-includes", "wp-login", "feed", "embed",
   "www", "web", "root", "admin", "main", "invite", "administrator", "files", "blog",
-  "forgot-password", "reset-password", "people",
+  "forgot-password", "reset-password", "people", "payment", "domain",
 ]);
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -39,4 +39,51 @@ export function slugProblem(slug: string): string | null {
 /** True when a path segment could be a scheme's address (used before asking WordPress). */
 export function isSlug(value: string): boolean {
   return slugProblem(value) === null;
+}
+
+/* ---------- Subdomains (decision 4) ---------- */
+
+/*
+  With SITES_DOMAIN set (for now consultation.smilingwolf.co.uk), each site
+  lives at its own subdomain: millbrook-yards.consultation.smilingwolf.co.uk.
+  The domain is only ever read from that setting, so moving to another domain
+  later is a settings change. "localhost:3000" works for trying it locally
+  (millbrook-yards.localhost:3000 opens in Chrome and Firefox).
+*/
+
+const HOSTNAME_RE = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/;
+
+/** "Consultation.SmilingWolf.co.uk" or "https://x.y/" to "consultation.smilingwolf.co.uk"; null when it is not a host name. */
+export function normaliseSitesDomain(value: string | undefined | null): string | null {
+  if (!value) return null;
+  const host = value.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/+$/, "");
+  const [name, port, ...rest] = host.split(":");
+  if (rest.length || !HOSTNAME_RE.test(name) || (port !== undefined && !/^\d{1,5}$/.test(port))) return null;
+  return host;
+}
+
+function withoutPort(host: string): string {
+  return host.replace(/:\d+$/, "");
+}
+
+/** The site a request's host names, or null when it is not one of the sites' subdomains. */
+export function siteFromHost(host: string | null, sitesDomain: string | null): string | null {
+  if (!host || !sitesDomain) return null;
+  const name = withoutPort(host.trim().toLowerCase().replace(/\.$/, ""));
+  const domain = withoutPort(sitesDomain);
+  if (!name.endsWith(`.${domain}`)) return null;
+  const label = name.slice(0, -(domain.length + 1));
+  if (!label || label.includes(".")) return null;
+  return isSlug(label) ? label : null;
+}
+
+/** Where visitors find a site: its subdomain when SITES_DOMAIN is set, otherwise base/slug. */
+export function siteAddress(slug: string, { sitesDomain, base }: { sitesDomain: string | null; base: string }): { url: string; display: string } {
+  if (sitesDomain) {
+    const name = withoutPort(sitesDomain);
+    const secure = !(name === "localhost" || name === "127.0.0.1" || name.endsWith(".localhost"));
+    return { url: `${secure ? "https" : "http"}://${slug}.${sitesDomain}`, display: `${slug}.${sitesDomain}` };
+  }
+  const root = base.replace(/\/+$/, "");
+  return { url: `${root}/${slug}`, display: `${root.replace(/^https?:\/\//, "")}/${slug}` };
 }
