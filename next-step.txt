@@ -1,0 +1,94 @@
+NEXT STEP - paste everything below the line into a new Claude Code session
+(working folder: C:\Users\amalj\OneDrive\Desktop\smillingwolf).
+------------------------------------------------------------------------------------------
+
+You are continuing work on "Openplan" (working name), a consultation-website platform I am
+building for Smiling Wolf. Read README.md in this repo first; it explains the architecture and
+security model. Then do the two tasks below, in order, one commit each.
+
+## The system
+
+- App: this repo, Next.js 16.4.6 (cacheComponents on), React 19, Tailwind 4, Node 24.
+  Checks: npm run lint, npm run typecheck (runs `next typegen` first), npm test (node:test,
+  tests/*.test.ts, Node runs .ts directly), npm run build. CI runs all of them on push to main.
+- Back end: WordPress multisite + my plugin "SW Consultation" (0.12.0) at
+  C:\Users\amalj\OneDrive\Desktop\smiling-wolf\consultation-platform\sw-consultation
+  (NOT a git repo: back up any plugin file to ..\..\backups-local\ before changing it).
+  REST namespace swc/v1. The app calls WordPress server-side only, with an application
+  password from .env.local (never print .env.local).
+- Local WordPress: Docker in consultation-platform\dev (`docker compose up -d`; run wp-cli as
+  `docker compose exec -T cli wp ...`; in Git Bash set MSYS_NO_PATHCONV=1 first). The plugin
+  folder is mounted live. A dev-only mu-plugin writes all emails to
+  /var/www/html/wp-content/swc-dev-mail.log instead of sending them.
+- Local test accounts are in consultation-platform\dev\test-users.local.txt
+  (admin = network admin, client = Market Hill only). Do not repeat passwords in chat.
+- Key files: lib/auth.ts (getSession, re-checks WordPress every request), lib/session.ts,
+  lib/authz.ts, lib/site-access.ts (openSite/requireSite/siteForRequest/sameOrigin),
+  lib/wordpress.ts (the only code that calls WordPress), lib/actions/*.ts (server actions),
+  next.config.ts (security headers), plugin includes/class-auth.php, class-people.php,
+  class-pages.php.
+- Staging still runs plugin 0.9.1 and is NOT connected to the app yet. Do not touch staging
+  in this task.
+
+## Task 1: audit log
+
+Record who did what, so problems can be traced: sign-in success and failure, sign-out,
+log out everywhere, password reset requested and completed, invite sent, person removed,
+site created, page published and unpublished, upload.
+
+- Store it in WordPress (single source of truth), e.g. a network-wide table
+  {base_prefix}swc_audit (id, at UTC, user_id, action, site slug, target, ip, detail JSON),
+  created/updated with dbDelta and a version option like SWC_Schema does.
+- The plugin writes entries for things it does itself (login checks, resets, invites,
+  removals, publish). The app passes the acting user id and client IP on its calls where the
+  plugin cannot know them (it calls as the service account).
+- Never log passwords, reset keys, tokens or cookies. Log the email only on failed sign-in
+  (trimmed, lower-case) because there is no user id then.
+- Add a read route for network admins (GET /audit, filter by site/user/action, paged) and a
+  simple "Activity" view in the app for admins only (session.admin). Clients must not see it.
+- Keep entries for 12 months: a daily WP cron event deletes older rows.
+- Tests: pure helpers in the app get node:test tests. Verify end to end on local WordPress:
+  do each action in the browser, then check the rows with wp-cli.
+
+## Task 2: stricter Content Security Policy with nonces
+
+Today next.config.ts sends script-src 'self' 'unsafe-inline'. Replace 'unsafe-inline' for
+scripts with a per-request nonce:
+
+- Read the Next.js 16 docs in node_modules/next/dist/docs (or the installed version's docs)
+  on CSP with nonces before writing code; do not guess the API. The middleware file is
+  middleware.ts (Next 16 warns it is renamed to proxy; check the docs and migrate only if
+  needed).
+- Generate a nonce per request in middleware, set the CSP header there with
+  'nonce-…' 'strict-dynamic', pass the nonce to the app as the docs describe. Keep every other
+  directive exactly as it is now (connect-src includes data: on purpose, for SVG plans on the
+  map). Keep the separate sandboxed image CSP for /builder/:id/plan/:layer and /plan-image.
+- Nonces force dynamic rendering. Check the build output and that the public pages and login
+  still work; note any page that changed from static to dynamic.
+- Keep styles 'unsafe-inline' (MapLibre and Framer Motion set inline styles).
+- Update tests/headers-and-origin.test.ts so it checks the new policy.
+- Verify in the browser on the PRODUCTION build: no CSP violations in the console on /login,
+  /builder, the editor, the dashboard (turn on "Plan drawing" on the map), moderation, report,
+  people, and a published page. Listen for violations with
+  window.addEventListener('securitypolicyviolation', ...).
+
+## How to test the production build locally (needed for both tasks)
+
+- .claude/launch.json in C:\Users\amalj\OneDrive\Desktop\dissertation has an "openplan-prod"
+  entry (next start on port 3101). Run npm run build first.
+- .env.local has no AUTH_SECRET, so production refuses every session (on purpose). For a test,
+  write a random one to .env.production.local (git-ignored):
+    node -e "console.log('AUTH_SECRET='+require('crypto').randomBytes(32).toString('base64url'))" > .env.production.local
+  then sign in normally at http://localhost:3101/login. DELETE .env.production.local when done.
+- Cookies are per host, not per port: a session cookie from the dev server on :3000 is sent to
+  :3101 too and is rejected there. Log out on :3000 first, or expect one redirect to login.
+
+## Rules (important)
+
+- Ask me before every commit and before every push. Never push without my yes.
+- Never print .env.local, consultation-staging-credentials.txt or any password or key.
+- Do not delete anything on the staging server. Back up before overwriting anything.
+- Dummy content only. No Muse branding or assets.
+- No emojis or em dashes in anything you write. Keep my messages short.
+- Report honestly: if a check fails or you skip something, say so.
+- When done, tell me what changed, what you verified, and what is left.
