@@ -2,7 +2,7 @@
 
 import { getSession } from "@/lib/auth";
 import type { Comment, DashboardData, Range } from "@/lib/consultation";
-import { getSite } from "@/lib/sites";
+import { loadSite } from "@/lib/site-directory";
 import { WordPressError, getComments, getDashboard, moderateComment } from "@/lib/wordpress";
 
 /*
@@ -15,7 +15,7 @@ type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
 async function schemeFor(siteId: string): Promise<string> {
   if (!(await getSession())) throw new WordPressError("Your session has ended. Log in again.", 401);
-  const site = getSite(siteId);
+  const site = await loadSite(siteId);
   if (!site?.wordpress) throw new WordPressError("This site has no results yet.", 404);
   return site.wordpress;
 }

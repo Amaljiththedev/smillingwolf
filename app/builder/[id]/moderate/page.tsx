@@ -4,7 +4,7 @@ import { Moderation } from "@/components/dashboard/moderation";
 import { SiteNav } from "@/components/dashboard/site-nav";
 import { WordPressNotice } from "@/components/dashboard/wordpress-notice";
 import { getSession } from "@/lib/auth";
-import { getSite } from "@/lib/sites";
+import { loadSite } from "@/lib/site-directory";
 import { WordPressError, demoNote, getComments, getDashboard } from "@/lib/wordpress";
 
 export const instant = false;
@@ -14,7 +14,7 @@ export default async function ModeratePage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   if (!session) redirect(`/login?next=/builder/${id}/moderate`);
 
-  const site = getSite(id);
+  const site = await loadSite(id);
   if (!site?.wordpress) notFound();
 
   let loaded;

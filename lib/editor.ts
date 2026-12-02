@@ -1,6 +1,6 @@
 import { newBlock } from "@/lib/blocks";
 import type { Block, BlockKind, Site } from "@/lib/sites";
-import { DEFAULT_THEME, themeById } from "@/lib/themes";
+import { themeById } from "@/lib/themes";
 
 /*
   Editor state and the reducer that drives it. Kept out of the components so
@@ -39,7 +39,7 @@ export type EditorAction =
   | { type: "replace"; state: EditorState };
 
 export function initialState(site: Site): EditorState {
-  return { blocks: site.blocks, selectedId: null, accent: site.brand.accent, theme: DEFAULT_THEME.id };
+  return { blocks: site.blocks, selectedId: null, accent: site.brand.accent, theme: themeById(site.theme).id };
 }
 
 function clamp(index: number, length: number): number {

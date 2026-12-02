@@ -4,7 +4,7 @@ import { Dashboard } from "@/components/dashboard/dashboard";
 import { SiteNav } from "@/components/dashboard/site-nav";
 import { WordPressNotice } from "@/components/dashboard/wordpress-notice";
 import { getSession } from "@/lib/auth";
-import { getSite } from "@/lib/sites";
+import { loadSite } from "@/lib/site-directory";
 import { WordPressError, demoNote, getDashboard } from "@/lib/wordpress";
 
 export const instant = false;
@@ -14,7 +14,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ id: 
   const { id } = await params;
   if (!session) redirect(`/login?next=/builder/${id}/dashboard`);
 
-  const site = getSite(id);
+  const site = await loadSite(id);
   if (!site?.wordpress) notFound();
 
   let data;

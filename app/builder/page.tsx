@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowUpRight, Plus } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { NewSite } from "@/components/builder/new-site";
 import { TopBar } from "@/components/builder/top-bar";
 import { getSession } from "@/lib/auth";
-import { DEMO_SITES, type Site } from "@/lib/sites";
+import { listSites, publicBase } from "@/lib/site-directory";
+import type { Site } from "@/lib/sites";
+import { isDemo } from "@/lib/wordpress";
 import { cn } from "@/lib/utils";
 
 export const instant = false;
@@ -43,8 +46,10 @@ function SiteCard({ site }: { site: Site }) {
         </div>
         <p className="truncate font-mono text-[0.68rem] text-ink/55">{site.domain}</p>
         <p className="text-[0.8rem] text-ink/60">
-          {site.blocks.length} {site.blocks.length === 1 ? "block" : "blocks"} · edited{" "}
-          {site.updatedAt}
+          {site.stored
+            ? "Saved in WordPress"
+            : `${site.blocks.length} ${site.blocks.length === 1 ? "block" : "blocks"} · example`}{" "}
+          · edited {site.updatedAt}
         </p>
       </div>
     </Link>
@@ -54,6 +59,7 @@ function SiteCard({ site }: { site: Site }) {
 export default async function BuilderHome() {
   const session = await getSession();
   if (!session) redirect("/login?next=/builder");
+  const [{ sites, error }, base] = await Promise.all([listSites(), publicBase()]);
 
   return (
     <>
@@ -69,30 +75,27 @@ export default async function BuilderHome() {
               Sites
             </h1>
           </div>
-          <button
-            type="button"
-            disabled
-            title="Creating sites comes with the editor"
-            className={cn(
-              "inline-flex h-10 items-center gap-2 rounded-sw bg-coral px-4 text-[0.95rem] font-medium text-ink",
-              "transition-colors duration-200 hover:bg-peach disabled:cursor-not-allowed disabled:opacity-50",
-              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
-            )}
-          >
-            <Plus className="size-4" aria-hidden="true" />
-            New site
-          </button>
+          <NewSite
+            base={base}
+            disabledReason={isDemo() ? "Creating sites needs the WordPress back end (WP_API_URL)." : error}
+          />
         </div>
 
+        {error && (
+          <p role="alert" className="mt-6 rounded-sw bg-[#fdecea] px-3 py-2 text-[0.85rem] text-[#8c1d18]">
+            {error} Showing the example sites only.
+          </p>
+        )}
+
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {DEMO_SITES.map((site) => (
+          {sites.map((site) => (
             <SiteCard key={site.id} site={site} />
           ))}
         </div>
 
         <p className="mt-8 flex items-center gap-2 font-mono text-[0.65rem] uppercase tracking-[0.1em] text-ink/45">
           <ArrowUpRight className="size-3.5" aria-hidden="true" />
-          Example data · the editor and saved sites come next
+          {isDemo() ? "Example sites · connect WordPress to create your own" : "New sites are saved in WordPress · example sites stay in this browser"}
         </p>
       </main>
     </>

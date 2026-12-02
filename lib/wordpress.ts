@@ -163,6 +163,89 @@ export function getExport(
   return call(site, `/export/${type}`, {}, range);
 }
 
+/* ---------- Scheme sites and their pages (website builder) ---------- */
+
+export type SchemeSummary = {
+  slug: string;
+  name: string;
+  hasDraft: boolean;
+  published: boolean;
+  savedAt: string | null;
+  publishedAt: string | null;
+  createdAt: string;
+};
+
+/** The builder's page as WordPress stores it. */
+export type StoredPage = { blocks: unknown[]; accent: string | null; theme: string | null };
+
+export type SchemePage = {
+  name: string;
+  draft: StoredPage | null;
+  published: StoredPage | null;
+  savedAt: string | null;
+  publishedAt: string | null;
+};
+
+/** Calls a network route on the main site (not a scheme site). */
+async function callNetwork<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const { url, auth } = config();
+  let response: Response;
+  try {
+    response = await fetch(`${url}/wp-json/swc/v1${path}`, {
+      ...init,
+      cache: "no-store",
+      headers: { Authorization: auth, Accept: "application/json", ...(init.headers ?? {}) },
+    });
+  } catch {
+    throw new WordPressError("Could not reach WordPress. Check that it is running and WP_API_URL is right.", 502);
+  }
+  if (!response.ok) {
+    /* The plugin's own messages (address taken, reserved) are written for people, so pass them on. */
+    const body = (await response.json().catch(() => null)) as { message?: string } | null;
+    const message =
+      response.status === 401 || response.status === 403
+        ? "WordPress refused the app password. Creating sites needs a network (super) admin."
+        : body?.message ?? `WordPress answered ${response.status}.`;
+    throw new WordPressError(message, response.status);
+  }
+  return (await response.json()) as T;
+}
+
+/** Every scheme site in the WordPress network. Empty in demo mode. */
+export function listSchemes(): Promise<SchemeSummary[]> {
+  if (isDemo()) return Promise.resolve([]);
+  return callNetwork<SchemeSummary[]>("/network/sites");
+}
+
+export function createScheme(name: string, slug: string): Promise<SchemeSummary> {
+  if (isDemo()) throw new WordPressError("Creating sites needs the WordPress back end. This is the demo copy.", 503);
+  return callNetwork<SchemeSummary>("/network/sites", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, slug }),
+  });
+}
+
+export function getSchemePage(site: string): Promise<SchemePage> {
+  return call<SchemePage>(site, "/page");
+}
+
+export function saveSchemePage(site: string, page: StoredPage): Promise<{ ok: true; savedAt: string }> {
+  return call(site, "/page", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ page }),
+  });
+}
+
+export function publishSchemePage(site: string): Promise<SchemePage> {
+  return call<SchemePage>(site, "/page/publish", { method: "POST" });
+}
+
+export function unpublishSchemePage(site: string): Promise<SchemePage> {
+  return call<SchemePage>(site, "/page/unpublish", { method: "POST" });
+}
+
 /* ---------- Media library ---------- */
 
 export type UploadedMedia = { id: number; url: string; size: number; type: string };

@@ -1,5 +1,5 @@
 import { getSession } from "@/lib/auth";
-import { getSite } from "@/lib/sites";
+import { loadSite } from "@/lib/site-directory";
 import { WordPressError, uploadMedia } from "@/lib/wordpress";
 
 /*
@@ -44,7 +44,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!(await getSession())) return Response.json({ error: "Log in first." }, { status: 401 });
 
   const { id } = await params;
-  const site = getSite(id);
+  const site = await loadSite(id);
   if (!site) return Response.json({ error: "Unknown site." }, { status: 404 });
 
   let form: FormData;

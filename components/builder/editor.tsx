@@ -12,7 +12,7 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { Check, Plus, SlidersHorizontal } from "lucide-react";
+import { Check, CloudOff, ExternalLink, Loader2, Plus, SlidersHorizontal } from "lucide-react";
 import { SiteNav } from "@/components/dashboard/site-nav";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Canvas } from "@/components/builder/canvas";
@@ -21,7 +21,8 @@ import { Palette } from "@/components/builder/palette";
 import { TopBar } from "@/components/builder/top-bar";
 import { Tour, useTourSeen } from "@/components/builder/tour";
 import { definitionFor } from "@/lib/blocks";
-import { editorReducer, initialState } from "@/lib/editor";
+import { publishPage, savePage, unpublishPage } from "@/lib/actions/pages";
+import { editorReducer, initialState, type EditorState } from "@/lib/editor";
 import { readSaved, writeSaved } from "@/lib/page-store";
 import type { Session } from "@/lib/session";
 import type { BlockKind, Site } from "@/lib/sites";
@@ -31,10 +32,138 @@ import { cn } from "@/lib/utils";
   The builder. Blocks are dragged from the palette onto the page, reordered
   by their handle, and edited in the inspector.
 
-  Work is kept in this browser (localStorage) so a refresh does not lose it.
-  That is a prototype measure: when the database lands, the same state goes
-  through a server action instead, and nothing else here changes.
+  Sites made with "New site" are saved in WordPress a moment after each
+  change, and Publish puts the page live at {app address}/{site name}.
+  The example sites keep their work in this browser (localStorage).
 */
+
+type ServerSave = {
+  status: "saved" | "saving" | "error";
+  error: string | null;
+  publishedAt: string | null;
+  publishing: boolean;
+  publish: () => void;
+  unpublish: () => void;
+};
+
+type PageContent = Pick<EditorState, "blocks" | "accent" | "theme">;
+
+/**
+ * Saves stored sites to WordPress, 800 ms after the last change.
+ * "Unsaved" is simply: the content on screen is not the last copy WordPress accepted.
+ */
+function useServerSave(site: Site, content: PageContent): ServerSave {
+  const [savedContent, setSavedContent] = useState(content);
+  const [error, setError] = useState<string | null>(null);
+  const [publishedAt, setPublishedAt] = useState<string | null>(site.publishedAt ?? null);
+  const [publishing, setPublishing] = useState(false);
+  const dirty = Boolean(site.stored) && content !== savedContent;
+
+  useEffect(() => {
+    if (!dirty) return;
+    const timer = window.setTimeout(async () => {
+      const result = await savePage(site.id, content);
+      if (result.ok) {
+        setSavedContent(content);
+        setError(null);
+      } else {
+        setError(result.error);
+      }
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [dirty, content, site.id]);
+
+  /* Warn before leaving with changes WordPress does not have yet. */
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  async function publish() {
+    setPublishing(true);
+    const sent = content;
+    const result = await publishPage(site.id, sent);
+    setPublishing(false);
+    if (result.ok) {
+      setPublishedAt(result.data.publishedAt);
+      setSavedContent(sent);
+      setError(null);
+    } else {
+      setError(result.error);
+    }
+  }
+
+  async function unpublish() {
+    setPublishing(true);
+    const result = await unpublishPage(site.id);
+    setPublishing(false);
+    if (result.ok) setPublishedAt(null);
+    else setError(result.error);
+  }
+
+  const status: ServerSave["status"] = error ? "error" : dirty ? "saving" : "saved";
+  return { status, error, publishedAt, publishing, publish, unpublish };
+}
+
+function PublishControls({ site, server }: { site: Site; server: ServerSave }) {
+  const live = Boolean(server.publishedAt);
+  const href = `/${site.wordpress}`;
+  return (
+    <div className="flex shrink-0 items-center gap-2">
+      <span
+        role="status"
+        title={server.error ?? (server.status === "saved" ? "Saved in WordPress" : undefined)}
+        className={cn(
+          "hidden items-center gap-1 rounded-full px-2 py-0.5 text-[0.72rem] lg:inline-flex",
+          server.status === "error" ? "bg-[#fdecea] text-[#8c1d18]" : "bg-lime/60 text-ink/70",
+        )}
+      >
+        {server.status === "saving" ? (
+          <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+        ) : server.status === "error" ? (
+          <CloudOff className="size-3" aria-hidden="true" />
+        ) : (
+          <Check className="size-3" aria-hidden="true" />
+        )}
+        {server.status === "saving" ? "Saving" : server.status === "error" ? "Not saved" : "Saved"}
+      </span>
+      {live && (
+        <a
+          href={href}
+          target="_blank"
+          rel="noreferrer"
+          title={`Open ${site.domain}`}
+          className="hidden items-center gap-1 text-[0.76rem] text-ink/65 underline-offset-2 hover:text-ink hover:underline md:inline-flex"
+        >
+          <ExternalLink className="size-3" aria-hidden="true" />
+          {site.domain}
+        </a>
+      )}
+      {live && (
+        <button
+          type="button"
+          disabled={server.publishing}
+          onClick={server.unpublish}
+          className="hidden h-8 rounded-sw border border-ink/15 px-2.5 text-[0.78rem] text-ink hover:bg-ink/5 disabled:opacity-50 xl:inline-flex xl:items-center"
+        >
+          Unpublish
+        </button>
+      )}
+      <button
+        type="button"
+        disabled={server.publishing}
+        onClick={server.publish}
+        title={live ? `Live since ${new Date(server.publishedAt!).toLocaleString()}` : `Put the page live at ${site.domain}`}
+        className="inline-flex h-8 items-center gap-1.5 rounded-sw bg-ink px-3 text-[0.8rem] font-medium text-white hover:opacity-90 disabled:opacity-50"
+      >
+        {server.publishing && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
+        {live ? "Update live page" : "Publish"}
+      </button>
+    </div>
+  );
+}
 
 export function Editor({ site, session }: { site: Site; session: Session }) {
   const [state, dispatch] = useReducer(editorReducer, site, initialState);
@@ -58,23 +187,33 @@ export function Editor({ site, session }: { site: Site; session: Session }) {
     setTourAgain(false);
   }
 
-  /* Read the saved draft once, after mount, so the server copy and the first
-     client render agree and hydration stays clean. */
+  /* Example sites: read the browser draft once, after mount, so the server copy
+     and the first client render agree and hydration stays clean. Sites stored
+     in WordPress arrive with their saved draft, which is the one to trust. */
   useEffect(() => {
+    if (site.stored) return;
     const saved = readSaved(site.id);
     if (saved) dispatch({ type: "replace", state: saved });
-  }, [site.id]);
+  }, [site.id, site.stored]);
 
   /* Skip the very first run: on mount this effect would still be holding the
-     pre-restore state, and writing it would clobber the saved draft. */
+     pre-restore state, and writing it would clobber the saved draft.
+     Stored sites also keep a browser copy, which the preview tab reads. */
   const savedOnce = useRef(false);
   useEffect(() => {
     if (!savedOnce.current) {
       savedOnce.current = true;
       return;
     }
-    writeSaved(site.id, state);
-  }, [state, site.id]);
+    writeSaved(site.id, { blocks: state.blocks, accent: state.accent, theme: state.theme, selectedId: null });
+  }, [state.blocks, state.accent, state.theme, site.id]);
+
+  /* The page content only, so selecting a block does not count as a change. */
+  const content = useMemo<PageContent>(
+    () => ({ blocks: state.blocks, accent: state.accent, theme: state.theme }),
+    [state.blocks, state.accent, state.theme],
+  );
+  const server = useServerSave(site, content);
 
   const sensors = useSensors(
     /* A small threshold so a click selects a block and a drag moves it. */
@@ -181,16 +320,20 @@ export function Editor({ site, session }: { site: Site; session: Session }) {
         <SiteNav
           site={site}
           extra={
-            <span
-              title="Saved in this browser"
-              className={cn(
-                "hidden shrink-0 items-center gap-1 rounded-full bg-lime/60 px-2 py-0.5 lg:inline-flex",
-                "text-[0.72rem] text-ink/70",
-              )}
-            >
-              <Check className="size-3" aria-hidden="true" />
-              Saved
-            </span>
+            site.stored ? (
+              <PublishControls site={site} server={server} />
+            ) : (
+              <span
+                title="Saved in this browser"
+                className={cn(
+                  "hidden shrink-0 items-center gap-1 rounded-full bg-lime/60 px-2 py-0.5 lg:inline-flex",
+                  "text-[0.72rem] text-ink/70",
+                )}
+              >
+                <Check className="size-3" aria-hidden="true" />
+                Saved
+              </span>
+            )
           }
         />
       </TopBar>

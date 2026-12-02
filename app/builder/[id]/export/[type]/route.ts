@@ -7,7 +7,7 @@ import {
   type ExportType,
   type SummaryType,
 } from "@/lib/consultation";
-import { getSite } from "@/lib/sites";
+import { loadSite } from "@/lib/site-directory";
 import { WordPressError, getDashboard, getExport } from "@/lib/wordpress";
 
 /*
@@ -32,7 +32,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!(await getSession())) return new Response("Log in to download results.", { status: 401 });
 
   const { id, type } = await params;
-  const site = getSite(id);
+  const site = await loadSite(id);
   if (!site?.wordpress) return new Response("This site has no results yet.", { status: 404 });
 
   const raw = EXPORT_TYPES.includes(type as ExportType);

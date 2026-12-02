@@ -6,7 +6,7 @@ import { SiteNav } from "@/components/dashboard/site-nav";
 import { WordPressNotice } from "@/components/dashboard/wordpress-notice";
 import { getSession } from "@/lib/auth";
 import { DOWNLOADS, cleanRange, type DashboardData, type Range } from "@/lib/consultation";
-import { getSite } from "@/lib/sites";
+import { loadSite } from "@/lib/site-directory";
 import { WordPressError, getDashboard } from "@/lib/wordpress";
 
 export const instant = false;
@@ -33,7 +33,7 @@ export default async function ReportPage({
   const { id } = await params;
   if (!session) redirect(`/login?next=/builder/${id}/report`);
 
-  const site = getSite(id);
+  const site = await loadSite(id);
   if (!site?.wordpress) notFound();
 
   const range = cleanRange(await searchParams);

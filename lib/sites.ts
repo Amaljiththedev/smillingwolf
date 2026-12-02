@@ -52,6 +52,15 @@ export type Site = {
   brand: Brand;
   blocks: Block[];
   updatedAt: string;
+  /** Page theme id; the default theme when missing. */
+  theme?: string;
+  /**
+   * True when the page is saved in WordPress (sites made with "New site").
+   * The example sites below are not, and keep their drafts in the browser.
+   */
+  stored?: boolean;
+  /** When the live copy was last published, for stored sites. */
+  publishedAt?: string | null;
 };
 
 /* Example data, so the dashboard and editor have something to show.
