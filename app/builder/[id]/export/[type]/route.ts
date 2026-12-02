@@ -1,4 +1,3 @@
-import { getSession } from "@/lib/auth";
 import {
   EXPORT_TYPES,
   SUMMARY_TYPES,
@@ -7,7 +6,7 @@ import {
   type ExportType,
   type SummaryType,
 } from "@/lib/consultation";
-import { loadSite } from "@/lib/site-directory";
+import { siteForRequest } from "@/lib/site-access";
 import { WordPressError, getDashboard, getExport } from "@/lib/wordpress";
 
 /*
@@ -29,11 +28,11 @@ function cell(value: string | number): string {
 }
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string; type: string }> }) {
-  if (!(await getSession())) return new Response("Log in to download results.", { status: 401 });
-
   const { id, type } = await params;
-  const site = await loadSite(id);
-  if (!site?.wordpress) return new Response("This site has no results yet.", { status: 404 });
+  const access = await siteForRequest(id);
+  if (access instanceof Response) return access;
+  const { site } = access;
+  if (!site.wordpress) return new Response("This site has no results yet.", { status: 404 });
 
   const raw = EXPORT_TYPES.includes(type as ExportType);
   const summary = SUMMARY_TYPES.includes(type as SummaryType);

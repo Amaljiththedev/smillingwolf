@@ -1,8 +1,7 @@
 "use server";
 
-import { getSession } from "@/lib/auth";
 import type { Comment, DashboardData, Range } from "@/lib/consultation";
-import { loadSite } from "@/lib/site-directory";
+import { openSite } from "@/lib/site-access";
 import { WordPressError, getComments, getDashboard, moderateComment } from "@/lib/wordpress";
 
 /*
@@ -14,9 +13,14 @@ import { WordPressError, getComments, getDashboard, moderateComment } from "@/li
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
 async function schemeFor(siteId: string): Promise<string> {
-  if (!(await getSession())) throw new WordPressError("Your session has ended. Log in again.", 401);
-  const site = await loadSite(siteId);
-  if (!site?.wordpress) throw new WordPressError("This site has no results yet.", 404);
+  const access = await openSite(siteId);
+  if (!access.ok) {
+    throw access.reason === "login"
+      ? new WordPressError("Your session has ended. Log in again.", 401)
+      : new WordPressError("This site has no results yet.", 404);
+  }
+  const { site } = access;
+  if (!site.wordpress) throw new WordPressError("This site has no results yet.", 404);
   return site.wordpress;
 }
 

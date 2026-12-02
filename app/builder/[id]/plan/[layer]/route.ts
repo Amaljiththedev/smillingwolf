@@ -1,5 +1,4 @@
-import { getSession } from "@/lib/auth";
-import { loadSite } from "@/lib/site-directory";
+import { siteForRequest } from "@/lib/site-access";
 import { getDashboard } from "@/lib/wordpress";
 
 /*
@@ -9,11 +8,11 @@ import { getDashboard } from "@/lib/wordpress";
 */
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string; layer: string }> }) {
-  if (!(await getSession())) return new Response("Log in first.", { status: 401 });
-
   const { id, layer } = await params;
-  const site = await loadSite(id);
-  if (!site?.wordpress) return new Response("Not found.", { status: 404 });
+  const access = await siteForRequest(id);
+  if (access instanceof Response) return access;
+  const { site } = access;
+  if (!site.wordpress) return new Response("Not found.", { status: 404 });
 
   let source: string | undefined;
   try {

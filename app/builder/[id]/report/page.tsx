@@ -1,12 +1,11 @@
 import { Download, FileSpreadsheet } from "lucide-react";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { TopBar } from "@/components/builder/top-bar";
 import { PrintButton } from "@/components/dashboard/print-button";
 import { SiteNav } from "@/components/dashboard/site-nav";
 import { WordPressNotice } from "@/components/dashboard/wordpress-notice";
-import { getSession } from "@/lib/auth";
 import { DOWNLOADS, cleanRange, type DashboardData, type Range } from "@/lib/consultation";
-import { loadSite } from "@/lib/site-directory";
+import { requireSite } from "@/lib/site-access";
 import { WordPressError, getDashboard } from "@/lib/wordpress";
 
 export const instant = false;
@@ -29,12 +28,10 @@ export default async function ReportPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ from?: string; to?: string }>;
 }) {
-  const session = await getSession();
   const { id } = await params;
-  if (!session) redirect(`/login?next=/builder/${id}/report`);
+  const { session, site } = await requireSite(id, `/builder/${id}/report`);
 
-  const site = await loadSite(id);
-  if (!site?.wordpress) notFound();
+  if (!site.wordpress) notFound();
 
   const range = cleanRange(await searchParams);
   let data: DashboardData | undefined;

@@ -1,5 +1,4 @@
-import { getSession } from "@/lib/auth";
-import { loadSite } from "@/lib/site-directory";
+import { sameOrigin, siteForRequest } from "@/lib/site-access";
 import { WordPressError, uploadMedia } from "@/lib/wordpress";
 
 /*
@@ -41,11 +40,12 @@ function cleanName(name: string, ext: string): string {
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await getSession())) return Response.json({ error: "Log in first." }, { status: 401 });
+  if (!sameOrigin(request)) return Response.json({ error: "Uploads must come from the builder." }, { status: 403 });
 
   const { id } = await params;
-  const site = await loadSite(id);
-  if (!site) return Response.json({ error: "Unknown site." }, { status: 404 });
+  const access = await siteForRequest(id);
+  if (access instanceof Response) return access;
+  const { site } = access;
 
   let form: FormData;
   try {

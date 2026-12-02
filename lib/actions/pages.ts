@@ -2,9 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/auth";
+import { canCreateSites } from "@/lib/authz";
 import { isEditorState } from "@/lib/editor";
 import { slugProblem } from "@/lib/site-address";
-import { loadSite } from "@/lib/site-directory";
+import { openSite } from "@/lib/site-access";
 import {
   WordPressError,
   createScheme,
@@ -24,17 +25,22 @@ type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
 async function attempt<T>(run: () => Promise<T>): Promise<Result<T>> {
   try {
-    if (!(await getSession())) throw new WordPressError("Your session has ended. Log in again.", 401);
     return { ok: true, data: await run() };
   } catch (error) {
     return { ok: false, error: error instanceof WordPressError ? error.message : "Something went wrong. Try again." };
   }
 }
 
+/** The WordPress path of a stored site this user may open; throws otherwise. */
 async function storedSlug(siteId: string): Promise<string> {
-  const site = await loadSite(siteId);
-  if (!site?.stored || !site.wordpress) throw new WordPressError("This site is not saved in WordPress.", 404);
-  return site.wordpress;
+  const access = await openSite(siteId);
+  if (!access.ok) {
+    throw access.reason === "login"
+      ? new WordPressError("Your session has ended. Log in again.", 401)
+      : new WordPressError("This site is not saved in WordPress.", 404);
+  }
+  if (!access.site.stored || !access.site.wordpress) throw new WordPressError("This site is not saved in WordPress.", 404);
+  return access.site.wordpress;
 }
 
 function cleanPage(page: unknown): StoredPage {
@@ -48,11 +54,15 @@ function cleanPage(page: unknown): StoredPage {
 
 export async function createSite(input: { name: string; slug: string }): Promise<Result<{ id: string }>> {
   return attempt(async () => {
-    const name = input.name.trim().replace(/\s+/g, " ");
+    const session = await getSession();
+    if (!session) throw new WordPressError("Your session has ended. Log in again.", 401);
+    if (!canCreateSites(session)) throw new WordPressError("Your account cannot create sites.", 403);
+    const name = String(input.name ?? "").trim().replace(/\s+/g, " ");
     if (name.length < 2 || name.length > 80) throw new WordPressError("Give the site a name of 2 to 80 characters.", 400);
-    const problem = slugProblem(input.slug);
+    const slug = String(input.slug ?? "");
+    const problem = slugProblem(slug);
     if (problem) throw new WordPressError(problem, 400);
-    const created = await createScheme(name, input.slug);
+    const created = await createScheme(name, slug, session.uid);
     revalidatePath("/builder");
     return { id: created.slug };
   });

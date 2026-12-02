@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { canOpenSite, type Viewer } from "@/lib/authz";
 import { cache } from "react";
 import { isBlockKind, newBlock } from "@/lib/blocks";
 import { isEditorState } from "@/lib/editor";
@@ -75,18 +76,21 @@ function summaryToSite(summary: SchemeSummary, base: string): Site {
   };
 }
 
-/** Example sites first, then the WordPress schemes (one card each). */
-export async function listSites(): Promise<{ sites: Site[]; error: string | null }> {
-  if (isDemo()) return { sites: DEMO_SITES, error: null };
+/** The sites this viewer may open: their WordPress schemes first, then the examples. */
+export async function listSites(viewer: Viewer): Promise<{ sites: Site[]; error: string | null }> {
+  const examples = DEMO_SITES.filter((site) => canOpenSite(viewer, site.wordpress));
+  if (isDemo()) return { sites: examples, error: null };
   try {
     const base = await publicBase();
     const demoIds = new Set(DEMO_SITES.map((site) => site.id));
-    const stored = (await schemes()).filter((s) => !demoIds.has(s.slug)).map((s) => summaryToSite(s, base));
-    return { sites: [...stored, ...DEMO_SITES], error: null };
+    const stored = (await schemes())
+      .filter((s) => !demoIds.has(s.slug) && canOpenSite(viewer, s.slug))
+      .map((s) => summaryToSite(s, base));
+    return { sites: [...stored, ...examples], error: null };
   } catch (error) {
     if (!(error instanceof WordPressError)) console.error("[sites] listing failed:", error);
     return {
-      sites: DEMO_SITES,
+      sites: examples,
       error:
         error instanceof WordPressError
           ? error.message

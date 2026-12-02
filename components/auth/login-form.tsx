@@ -24,9 +24,9 @@ const inputClass =
   "h-12 w-full rounded-sw border bg-white px-3.5 text-[1rem] text-ink placeholder:text-ink/40 transition-[border-color,box-shadow] duration-200 focus:outline-none focus:ring-2 focus:ring-ink/80 focus:ring-offset-1";
 
 /*
-  Log-in form. Submits to the login server action, which signs a session
-  cookie and redirects into the builder. While the platform is a prototype
-  every password is accepted – see checkCredentials in lib/auth.ts.
+  Log-in form. Submits to the login server action, which checks the password
+  with WordPress (lib/auth.ts), signs a session cookie and redirects into the
+  builder. "Keep me signed in" decides whether the cookie outlives the browser.
 */
 export function LoginForm({ next = "/builder" }: { next?: string }) {
   const id = useId();
@@ -188,8 +188,8 @@ export function LoginForm({ next = "/builder" }: { next?: string }) {
       <p className="flex gap-3 rounded-sw border border-ink/10 bg-paper p-3.5 text-[0.84rem] leading-snug text-ink/80">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <span>
-          Preview build – any password works for now, so you can get into the builder. Real accounts
-          come later.
+          Use the account your Smiling Wolf contact set up for you. After 5 wrong passwords the
+          account is paused for 15 minutes.
         </span>
       </p>
     </form>

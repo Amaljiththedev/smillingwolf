@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { LogOut } from "lucide-react";
-import { logout } from "@/lib/actions/auth";
+import { logout, logoutEverywhere } from "@/lib/actions/auth";
 import { PRODUCT } from "@/lib/brand";
 import type { Session } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 /* The bar across every builder screen: product mark, who is signed in, log out. */
-export function TopBar({ session, children }: { session: Session; children?: React.ReactNode }) {
+export function TopBar({ session, children }: { session: Pick<Session, "email" | "name">; children?: React.ReactNode }) {
   return (
     <header className="sticky top-0 z-40 flex h-14 items-center gap-4 border-b border-ink/10 bg-white px-4 min-[810px]:px-6">
       <Link
@@ -34,7 +34,7 @@ export function TopBar({ session, children }: { session: Session; children?: Rea
         >
           {session.name.charAt(0).toUpperCase()}
         </span>
-        <form action={logout}>
+        <form action={logout} className="flex items-center gap-1">
           <button
             type="submit"
             className={cn(
@@ -45,6 +45,14 @@ export function TopBar({ session, children }: { session: Session; children?: Rea
           >
             <LogOut className="size-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">Log out</span>
+          </button>
+          <button
+            type="submit"
+            formAction={logoutEverywhere}
+            title="Log out on every device and browser"
+            className="hidden h-8 rounded-sw px-2 text-[0.75rem] text-ink/55 underline-offset-2 hover:text-ink hover:underline xl:inline-flex xl:items-center"
+          >
+            Everywhere
           </button>
         </form>
       </div>

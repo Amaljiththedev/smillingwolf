@@ -1,21 +1,18 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { TopBar } from "@/components/builder/top-bar";
 import { Moderation } from "@/components/dashboard/moderation";
 import { SiteNav } from "@/components/dashboard/site-nav";
 import { WordPressNotice } from "@/components/dashboard/wordpress-notice";
-import { getSession } from "@/lib/auth";
-import { loadSite } from "@/lib/site-directory";
+import { requireSite } from "@/lib/site-access";
 import { WordPressError, demoNote, getComments, getDashboard } from "@/lib/wordpress";
 
 export const instant = false;
 
 export default async function ModeratePage({ params }: { params: Promise<{ id: string }> }) {
-  const session = await getSession();
   const { id } = await params;
-  if (!session) redirect(`/login?next=/builder/${id}/moderate`);
+  const { session, site } = await requireSite(id, `/builder/${id}/moderate`);
 
-  const site = await loadSite(id);
-  if (!site?.wordpress) notFound();
+  if (!site.wordpress) notFound();
 
   let loaded;
   let error: string | null = null;

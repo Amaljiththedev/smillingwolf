@@ -165,7 +165,7 @@ function PublishControls({ site, server }: { site: Site; server: ServerSave }) {
   );
 }
 
-export function Editor({ site, session }: { site: Site; session: Session }) {
+export function Editor({ site, session }: { site: Site; session: Pick<Session, "email" | "name"> }) {
   const [state, dispatch] = useReducer(editorReducer, site, initialState);
   const [draggingKind, setDraggingKind] = useState<BlockKind | null>(null);
 

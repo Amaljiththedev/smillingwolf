@@ -59,7 +59,7 @@ function SiteCard({ site }: { site: Site }) {
 export default async function BuilderHome() {
   const session = await getSession();
   if (!session) redirect("/login?next=/builder");
-  const [{ sites, error }, base] = await Promise.all([listSites(), publicBase()]);
+  const [{ sites, error }, base] = await Promise.all([listSites(session), publicBase()]);
 
   return (
     <>

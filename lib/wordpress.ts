@@ -64,6 +64,8 @@ export class WordPressError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    /** The plugin's error code (swc_*), when WordPress sent one. */
+    readonly code?: string,
   ) {
     super(message);
   }
@@ -201,14 +203,55 @@ async function callNetwork<T>(path: string, init: RequestInit = {}): Promise<T> 
   }
   if (!response.ok) {
     /* The plugin's own messages (address taken, reserved) are written for people, so pass them on. */
-    const body = (await response.json().catch(() => null)) as { message?: string } | null;
+    const body = (await response.json().catch(() => null)) as { code?: string; message?: string } | null;
+    const ours = typeof body?.code === "string" && body.code.startsWith("swc_");
     const message =
-      response.status === 401 || response.status === 403
-        ? "WordPress refused the app password. Creating sites needs a network (super) admin."
-        : body?.message ?? `WordPress answered ${response.status}.`;
-    throw new WordPressError(message, response.status);
+      ours && body?.message
+        ? body.message
+        : response.status === 401 || response.status === 403
+          ? "WordPress refused the app password. The app's account needs to be a network (super) admin."
+          : body?.message ?? `WordPress answered ${response.status}.`;
+    throw new WordPressError(message, response.status, ours ? body?.code : undefined);
   }
   return (await response.json()) as T;
+}
+
+/* ---------- Accounts (sign-in is checked by WordPress) ---------- */
+
+/** A WordPress account as the app sees it. */
+export type AppUser = {
+  id: number;
+  email: string;
+  name: string;
+  /** Network admin: can open and create every scheme. */
+  admin: boolean;
+  /** Scheme sites (multisite paths) this user may open; empty for admins, who may open all. */
+  sites: string[];
+  sessionVersion: number;
+};
+
+/** Checks a password with WordPress. Throws WordPressError (401 wrong, 429 locked). */
+export function checkPassword(login: string, password: string, ip: string): Promise<AppUser> {
+  return callNetwork<AppUser>("/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ login, password, ip }),
+  });
+}
+
+/** The account now, or null when it no longer exists. */
+export async function getUser(id: number): Promise<AppUser | null> {
+  try {
+    return await callNetwork<AppUser>(`/auth/user/${Math.trunc(id)}`);
+  } catch (error) {
+    if (error instanceof WordPressError && error.code === "swc_no_user") return null;
+    throw error;
+  }
+}
+
+/** Ends every session of this account, on every device. */
+export function endAllSessions(id: number): Promise<{ sessionVersion: number }> {
+  return callNetwork(`/auth/user/${Math.trunc(id)}/logout`, { method: "POST" });
 }
 
 /** Every scheme site in the WordPress network. Empty in demo mode. */
@@ -217,12 +260,13 @@ export function listSchemes(): Promise<SchemeSummary[]> {
   return callNetwork<SchemeSummary[]>("/network/sites");
 }
 
-export function createScheme(name: string, slug: string): Promise<SchemeSummary> {
+/** Makes the scheme's site; `owner` (a WordPress user id) becomes its administrator. */
+export function createScheme(name: string, slug: string, owner: number): Promise<SchemeSummary> {
   if (isDemo()) throw new WordPressError("Creating sites needs the WordPress back end. This is the demo copy.", 503);
   return callNetwork<SchemeSummary>("/network/sites", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, slug }),
+    body: JSON.stringify({ name, slug, owner }),
   });
 }
 

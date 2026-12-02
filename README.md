@@ -1,36 +1,95 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Openplan
 
-## Getting Started
+Consultation websites for developers and councils (working name). Clients build a scheme's
+consultation page from blocks, publish it at `{address}/{site-name}`, and read the results:
+dashboard, comment moderation, report and CSV downloads.
 
-First, run the development server:
+- **Front end:** this Next.js app (Next 16, React 19, Tailwind 4, MapLibre).
+- **Back end:** WordPress multisite with the **SW Consultation** plugin (0.11.0+). WordPress
+  holds the accounts, the scheme sites, the saved pages and every response. Clients never see
+  WordPress; this app's server talks to it with an application password.
+
+## Run it locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # then fill it in, see below
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Without `WP_API_URL` the app runs as a **demo copy**: the example sites and a saved copy of the
+example results, no accounts, no publishing. In development any password signs in.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+For the full app, run the plugin's local WordPress (Docker, in the plugin repository's `dev/`
+folder: `docker compose up -d`, then `bash setup.sh`) and set the WordPress values in
+`.env.local`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | What it is |
+| --- | --- |
+| `AUTH_SECRET` | Signs session cookies. **Required in production** (32+ random characters); the app refuses to sign anyone in without it. |
+| `WP_API_URL` | WordPress network address, e.g. `http://localhost`. |
+| `WP_API_USER`, `WP_API_APP_PASSWORD` | A network (super) admin account used only by this server, and its application password. |
+| `PUBLIC_SITE_URL` | Address of published pages, e.g. `https://www.smilingwolf.co.uk`. Defaults to the request's host. |
+| `DEMO_LOGIN_PASSWORD` | Demo copy only: the password that lets people in. |
+| `NEXT_PUBLIC_AERIAL_*` | Optional aerial base map tiles for the map block. |
 
-## Learn More
+## Checks
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run lint
+npm run typecheck
+npm test          # node:test, no extra packages (Node 24 runs the .ts files directly)
+npm run build
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+CI (`.github/workflows/ci.yml`) runs all of these, plus `npm audit`, on every push and pull request.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## How it fits together
 
-## Deploy on Vercel
+| Path | What |
+| --- | --- |
+| `app/login` | Sign-in. The password is checked by WordPress (`lib/auth.ts`). |
+| `app/builder` | Sites list and **New site** (name and web address). |
+| `app/builder/[id]` | Editor, preview, dashboard, moderation, report, downloads, uploads. |
+| `app/[site]` | A scheme's published page, open to the public. |
+| `lib/wordpress.ts` | The only code that calls WordPress. |
+| `lib/site-directory.ts` | Finds sites: example sites plus every scheme in WordPress. |
+| `lib/site-access.ts` | The one gate every site screen, route and action goes through. |
+| `lib/authz.ts` | Who may open or create what (pure, tested). |
+| `lib/session.ts` | Signed session token (pure, tested; also used by middleware). |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Security model
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**Sign-in.** WordPress checks the email and password (`POST /swc/v1/auth/login`, callable only by
+this app's server account). Application passwords cannot be used to sign in. After 5 failed
+attempts in 15 minutes an account is locked for 15 minutes (and an address after 20); the app
+also slows repeated attempts from one address. Every failure gives the same message.
+
+**Sessions.** An HMAC-signed, `HttpOnly`, `SameSite=Lax` cookie (`Secure` in production) holding
+the WordPress user id and a session version. It expires after 7 days, or when the browser closes
+unless "Keep me signed in" is ticked. On every request the server re-reads the account from
+WordPress: a deleted account, a changed password, or **Log out everywhere** (which bumps the
+version) ends the session at once. If WordPress cannot be reached, the check fails closed.
+
+**Authorisation.** Network admins can open every scheme. Other accounts can open the scheme sites
+they are an administrator of in WordPress, and the site they create is added to that list. Every
+page, download, upload, server action and plan image checks access through `lib/site-access.ts`
+before loading anything, and a site you cannot open looks the same as one that does not exist.
+Middleware only checks the cookie signature; the real check is in the pages and actions.
+
+**Requests.** Server actions get Next.js's own origin check; the upload route checks `Origin`
+itself. Uploads are checked by type, size and first bytes. CSV downloads defuse spreadsheet
+formulas. The image proxies only fetch from the configured WordPress.
+
+**Headers.** Content Security Policy (scripts only from this app; inline scripts allowed for now,
+nonces are a later step), `frame-ancestors 'none'`, `nosniff`, a strict referrer policy, a locked
+down Permissions-Policy, and HSTS in production.
+
+## Known gaps
+
+- No password reset or account invites in the app yet: accounts are made in WordPress, and
+  "Forgot password?" emails the team.
+- Public survey and map-comment submissions from published pages are not wired yet; the
+  plugin's public comment route already rate-limits per visitor.
+- The in-app rate limit is per server instance; WordPress's lockout is the shared one.
+- CSP still allows inline scripts.
