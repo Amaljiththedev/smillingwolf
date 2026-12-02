@@ -3,6 +3,7 @@
 import { RedirectType, redirect } from "next/navigation";
 import { authenticate, clientAddress, createSession, destroySession, getSession } from "@/lib/auth";
 import { hit } from "@/lib/rate-limit";
+import { checkLogin, firstError } from "@/lib/validation";
 import { endAllSessions, isDemo } from "@/lib/wordpress";
 
 export type LoginState = { error?: string };
@@ -13,16 +14,11 @@ function safeNext(value: FormDataEntryValue | null): string {
   return next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/builder";
 }
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 export async function login(_previous: LoginState, formData: FormData): Promise<LoginState> {
-  const email = String(formData.get("email") ?? "").slice(0, 200);
-  const password = String(formData.get("password") ?? "").slice(0, 4096);
+  const checked = checkLogin({ email: formData.get("email"), password: formData.get("password") });
   const next = safeNext(formData.get("next"));
-
-  if (!EMAIL_RE.test(email.trim()) || !password) {
-    return { error: "Enter an email address and a password." };
-  }
+  if (!checked.ok) return { error: firstError(checked.errors) };
+  const { email, password } = checked.value;
 
   /* A first brake here; WordPress also locks accounts after repeated failures. */
   if (!hit(`login:${await clientAddress()}`, 20, 15 * 60_000)) {

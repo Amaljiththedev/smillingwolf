@@ -5,7 +5,7 @@ import type { Session } from "@/lib/session";
 import { AccountMenu } from "./account-menu";
 
 /* The bar across every builder screen: wordmark, the screen's own controls, the account menu. */
-export function TopBar({ session, children }: { session: Pick<Session, "email" | "name">; children?: React.ReactNode }) {
+export function TopBar({ session, children }: { session: Pick<Session, "email" | "name"> & { admin?: boolean }; children?: React.ReactNode }) {
   return (
     <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-ink/[0.06] bg-white/85 px-3 backdrop-blur-md sm:gap-4 min-[810px]:px-5 print:hidden">
       <Link
@@ -18,7 +18,7 @@ export function TopBar({ session, children }: { session: Pick<Session, "email" |
       {/* Screen-specific controls sit in the middle */}
       <div className="flex min-w-0 flex-1 items-center">{children}</div>
 
-      <AccountMenu name={session.name} email={session.email} logout={logout} logoutEverywhere={logoutEverywhere} />
+      <AccountMenu name={session.name} email={session.email} admin={Boolean(session.admin)} logout={logout} logoutEverywhere={logoutEverywhere} />
     </header>
   );
 }

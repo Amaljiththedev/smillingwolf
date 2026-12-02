@@ -43,6 +43,7 @@ import { ACCENTS } from "@/lib/editor";
 import { FONT_LABELS, THEMES, themeById, themeStyle, type Theme } from "@/lib/themes";
 import type { Block } from "@/lib/sites";
 import { cn } from "@/lib/utils";
+import { emailProblem, isDay, linkProblem, textProblem, videoLinkProblem } from "@/lib/validation";
 
 /*
   The inspector. Fields come from the block registry, so a new block type
@@ -63,6 +64,41 @@ function Help({ children }: { children?: React.ReactNode }) {
   return <p className="text-[0.72rem] leading-snug text-ink/50">{children}</p>;
 }
 
+/*
+  Checks on what is typed into the page. They warn rather than block: the
+  editor keeps every keystroke, and the public page only ever renders safe
+  links (safeUrl), so a half-typed link is harmless while it is being written.
+*/
+const EDITOR_LIMITS = { text: 160, textarea: 5000, url: 2000, list: 80, alt: 250 } as const;
+
+function editorFieldProblem(type: "text" | "textarea" | "url" | "date" | "list" | "alt", key: string, value: string): string | null {
+  const text = value.trim();
+  if (!text) return null;
+  if (type === "url") return key === "url" ? videoLinkProblem(text) : linkProblem(text);
+  if (type === "date") return isDay(text) ? null : "Use a real date.";
+  const limit = EDITOR_LIMITS[type];
+  const basic = textProblem(text, { label: "this text", max: limit, required: false, multiline: type === "textarea" });
+  if (basic) return basic;
+  /* An email address typed into contact details should be a working one. */
+  if (key === "contact") {
+    for (const word of text.split(/[\s,;]+/).filter((w) => w.includes("@"))) {
+      const problem = emailProblem(word.replace(/[.)]+$/, "").replace(/^\(/, "").toLowerCase());
+      if (problem) return `${word}: ${problem}`;
+    }
+  }
+  return null;
+}
+
+function Warn({ id, children }: { id: string; children: string | null }) {
+  if (!children) return null;
+  return (
+    <p id={id} role="status" className="flex items-start gap-1.5 text-[0.72rem] leading-snug text-ink/75">
+      <span className="mt-[0.3rem] inline-block size-1.5 shrink-0 rounded-full bg-[#d4403a]" aria-hidden="true" />
+      {children}
+    </p>
+  );
+}
+
 /* ---------- Lists ---------- */
 
 function ListField({
@@ -80,13 +116,15 @@ function ListField({
         <div key={index} className="flex items-center gap-1.5">
           <input
             value={value}
+            maxLength={EDITOR_LIMITS.list}
             aria-label={`${field.itemLabel} ${index + 1}`}
+            aria-invalid={!value.trim() ? true : undefined}
             onChange={(event) => {
               const next = [...values];
               next[index] = event.target.value;
               onChange(next);
             }}
-            className={control}
+            className={cn(control, !value.trim() && "border-coral")}
           />
           <button
             type="button"
@@ -307,15 +345,21 @@ function MediaField({
       </div>
 
       {linking && (
-        <input
-          type="url"
-          inputMode="url"
-          placeholder="https://"
-          value={value.url}
-          aria-label={`${label} link`}
-          onChange={(event) => onChange({ ...value, url: event.target.value, name: undefined, size: undefined })}
-          className={control}
-        />
+        <>
+          <input
+            type="url"
+            inputMode="url"
+            placeholder="https://"
+            value={value.url}
+            maxLength={EDITOR_LIMITS.url}
+            aria-label={`${label} link`}
+            aria-invalid={linkProblem(value.url.trim()) ? true : undefined}
+            aria-describedby={`${id}-link-warn`}
+            onChange={(event) => onChange({ ...value, url: event.target.value, name: undefined, size: undefined })}
+            className={cn(control, linkProblem(value.url.trim()) && "border-coral")}
+          />
+          <Warn id={`${id}-link-warn`}>{linkProblem(value.url.trim())}</Warn>
+        </>
       )}
 
       {kind === "image" && src && (
@@ -326,6 +370,7 @@ function MediaField({
           <input
             id={`${id}-alt`}
             value={value.alt}
+            maxLength={EDITOR_LIMITS.alt}
             placeholder="What the image shows"
             onChange={(event) => onChange({ ...value, alt: event.target.value })}
             aria-invalid={!value.alt.trim()}
@@ -360,6 +405,7 @@ function SubFieldInput({
   onChange: (value: unknown) => void;
 }) {
   const id = useId();
+  const problem = sub.type === "text" || sub.type === "textarea" ? editorFieldProblem(sub.type, sub.key, readText(item, sub.key)) : null;
   if (sub.type === "image" || sub.type === "file") {
     return (
       <div className="flex flex-col gap-1.5">
@@ -374,10 +420,11 @@ function SubFieldInput({
         {sub.label}
       </label>
       {sub.type === "textarea" ? (
-        <textarea id={id} rows={3} value={readText(item, sub.key)} onChange={(event) => onChange(event.target.value)} className={cn(control, "resize-y leading-snug")} />
+        <textarea id={id} rows={3} maxLength={EDITOR_LIMITS.textarea} aria-describedby={`${id}-warn`} value={readText(item, sub.key)} onChange={(event) => onChange(event.target.value)} className={cn(control, "resize-y leading-snug", problem && "border-coral")} />
       ) : (
-        <input id={id} value={readText(item, sub.key)} onChange={(event) => onChange(event.target.value)} className={control} />
+        <input id={id} maxLength={EDITOR_LIMITS.text} aria-describedby={`${id}-warn`} value={readText(item, sub.key)} onChange={(event) => onChange(event.target.value)} className={cn(control, problem && "border-coral")} />
       )}
+      <Warn id={`${id}-warn`}>{problem}</Warn>
     </div>
   );
 }
@@ -625,6 +672,10 @@ function BlockFields({
         const fieldId = `${id}-${field.key}`;
         const grouped = field.type === "list" || field.type === "items" || field.type === "image" || field.type === "choice" || field.type === "svgplan" || field.type === "site";
         const isHidden = hidden.includes(field.key);
+        const problem =
+          field.type === "text" || field.type === "textarea" || field.type === "url" || field.type === "date"
+            ? editorFieldProblem(field.type, field.key, readText(block.props, field.key))
+            : null;
         return (
           <div key={field.key} className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-2">
@@ -662,9 +713,12 @@ function BlockFields({
                 type={field.type === "text" ? "text" : field.type}
                 inputMode={field.type === "url" ? "url" : undefined}
                 placeholder={field.type === "url" ? "https://" : undefined}
+                maxLength={EDITOR_LIMITS[field.type === "date" ? "text" : field.type]}
                 value={readText(block.props, field.key)}
                 onChange={(event) => onUpdate(field.key, event.target.value)}
-                className={control}
+                aria-invalid={problem ? true : undefined}
+                aria-describedby={`${fieldId}-warn`}
+                className={cn(control, problem && "border-coral")}
               />
             )}
 
@@ -672,11 +726,15 @@ function BlockFields({
               <textarea
                 id={fieldId}
                 rows={4}
+                maxLength={EDITOR_LIMITS.textarea}
                 value={readText(block.props, field.key)}
                 onChange={(event) => onUpdate(field.key, event.target.value)}
-                className={cn(control, "resize-y leading-snug")}
+                aria-invalid={problem ? true : undefined}
+                aria-describedby={`${fieldId}-warn`}
+                className={cn(control, "resize-y leading-snug", problem && "border-coral")}
               />
             )}
+            <Warn id={`${fieldId}-warn`}>{problem}</Warn>
 
             {field.type === "choice" && (
               <Segmented label={field.label} value={readText(block.props, field.key, String(definition.defaults[field.key] ?? ""))} options={field.options} onChange={(value) => onUpdate(field.key, value)} />

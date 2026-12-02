@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/auth";
 import { canCreateSites } from "@/lib/authz";
 import { isEditorState } from "@/lib/editor";
-import { slugProblem } from "@/lib/site-address";
+import { checkNewSite, firstError } from "@/lib/validation";
 import { openSite } from "@/lib/site-access";
 import {
   WordPressError,
@@ -57,11 +57,9 @@ export async function createSite(input: { name: string; slug: string }): Promise
     const session = await getSession();
     if (!session) throw new WordPressError("Your session has ended. Log in again.", 401);
     if (!canCreateSites(session)) throw new WordPressError("Your account cannot create sites.", 403);
-    const name = String(input.name ?? "").trim().replace(/\s+/g, " ");
-    if (name.length < 2 || name.length > 80) throw new WordPressError("Give the site a name of 2 to 80 characters.", 400);
-    const slug = String(input.slug ?? "");
-    const problem = slugProblem(slug);
-    if (problem) throw new WordPressError(problem, 400);
+    const checked = checkNewSite({ name: input?.name, slug: input?.slug });
+    if (!checked.ok) throw new WordPressError(firstError(checked.errors), 400);
+    const { name, slug } = checked.value;
     const created = await createScheme(name, slug, session.uid);
     revalidatePath("/builder");
     return { id: created.slug };

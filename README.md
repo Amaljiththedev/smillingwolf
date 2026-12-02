@@ -34,6 +34,16 @@ folder: `docker compose up -d`, then `bash setup.sh`) and set the WordPress valu
 | `DEMO_LOGIN_PASSWORD` | Demo copy only: the password that lets people in. |
 | `NEXT_PUBLIC_AERIAL_*` | Optional aerial base map tiles for the map block. |
 
+### Smiling Wolf admin (`/admin`)
+
+For the Smiling Wolf team (WordPress network admins) only; anyone else gets "not found".
+Overview, clients (plan, status, site limit, contact, invoices), every site, and revenue
+(recurring each month, collected, unpaid, overdue, by month and by plan). Revenue comes from the
+invoices the team records; there are no card payments yet. Prices and plan rules are in
+`lib/admin/model.ts` (pure, tested in `tests/admin-revenue.test.ts`). Data lives in WordPress
+through the routes in [`docs/admin-api.md`](docs/admin-api.md); until the plugin provides them,
+the demo copy shows example clients, kept in memory until the server restarts.
+
 ### Connecting the online WordPress
 
 The app's back end is the WordPress network at `https://consultation.smilingwolf.co.uk`.
@@ -85,6 +95,7 @@ CI (`.github/workflows/ci.yml`) runs all of these, plus `npm audit`, on every pu
 | `lib/site-access.ts` | The one gate every site screen, route and action goes through. |
 | `lib/authz.ts` | Who may open or create what (pure, tested). |
 | `lib/session.ts` | Signed session token (pure, tested; also used by proxy.ts). |
+| `app/admin`, `lib/admin` | Smiling Wolf admin: clients, invoices, revenue. |
 | `proxy.ts`, `lib/csp.ts` | Per-request CSP nonce, and the first sign-in check for /builder. |
 
 ## Security model

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { appAddress, clientAddress, destroySession } from "@/lib/auth";
 import { passwordProblem } from "@/lib/password";
 import { hit } from "@/lib/rate-limit";
+import { emailProblem, normaliseEmail } from "@/lib/validation";
 import { WordPressError, isDemo, requestPasswordReset, resetPassword } from "@/lib/wordpress";
 
 /*
@@ -13,13 +14,12 @@ import { WordPressError, isDemo, requestPasswordReset, resetPassword } from "@/l
   exists.
 */
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 export type ForgotState = { sent?: boolean; email?: string; error?: string };
 
 export async function requestReset(_previous: ForgotState, formData: FormData): Promise<ForgotState> {
-  const email = String(formData.get("email") ?? "").trim().slice(0, 200);
-  if (!EMAIL_RE.test(email)) return { error: "Enter an email address like name@council.gov.uk." };
+  const email = normaliseEmail(formData.get("email"));
+  const problem = emailProblem(email);
+  if (problem) return { error: problem, email };
   if (isDemo()) return { error: "Password reset needs the WordPress back end. This is the demo copy." };
 
   const ip = await clientAddress();
@@ -48,8 +48,8 @@ export async function confirmReset(_previous: ResetState, formData: FormData): P
   const password = String(formData.get("password") ?? "");
   const confirm = String(formData.get("confirm") ?? "");
 
-  if (!login || !key) return { error: "This link is incomplete. Ask for a new one.", expired: true };
-  const problem = passwordProblem(password);
+  if (!login || !key || !/^[A-Za-z0-9]{8,100}$/.test(key)) return { error: "This link is incomplete. Ask for a new one.", expired: true };
+  const problem = passwordProblem(password, login.includes("@") ? login : "");
   if (problem) return { error: problem };
   if (password !== confirm) return { error: "The two passwords do not match." };
 

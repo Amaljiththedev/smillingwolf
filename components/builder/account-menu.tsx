@@ -1,10 +1,12 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, LogOut, MonitorSmartphone } from "lucide-react";
+import { ChevronDown, LayoutGrid, LogOut, MonitorSmartphone, ShieldCheck } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { clearAllDrafts } from "@/lib/form-draft";
 
 /*
   Who is signed in, and the two ways out, in one menu. The log-out actions are
@@ -14,11 +16,14 @@ import { cn } from "@/lib/utils";
 export function AccountMenu({
   name,
   email,
+  admin = false,
   logout,
   logoutEverywhere,
 }: {
   name: string;
   email: string;
+  /** Smiling Wolf network admins also get a link to the admin area. */
+  admin?: boolean;
   logout: () => Promise<void>;
   logoutEverywhere: () => Promise<void>;
 }) {
@@ -80,8 +85,28 @@ export function AccountMenu({
               <p className="truncate text-[0.92rem] text-ink">{name}</p>
               <p className="truncate text-[0.78rem] text-ink/50">{email}</p>
             </div>
+            <div className="border-t border-ink/[0.07] py-1.5">
+              <Link
+                href="/builder"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[0.88rem] text-ink transition-colors hover:bg-paper focus-visible:outline-2 focus-visible:outline-ink"
+              >
+                <LayoutGrid className="size-4 text-ink/60" aria-hidden="true" />
+                Your sites
+              </Link>
+              {admin && (
+                <Link
+                  href="/admin"
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[0.88rem] text-ink transition-colors hover:bg-paper focus-visible:outline-2 focus-visible:outline-ink"
+                >
+                  <ShieldCheck className="size-4 text-ink/60" aria-hidden="true" />
+                  Smiling Wolf admin
+                </Link>
+              )}
+            </div>
             <div className="border-t border-ink/[0.07] pt-1.5">
-              <form action={logout}>
+              <form action={logout} onSubmit={clearAllDrafts}>
                 <button
                   type="submit"
                   className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[0.88rem] text-ink transition-colors hover:bg-paper focus-visible:outline-2 focus-visible:outline-ink"
@@ -90,7 +115,7 @@ export function AccountMenu({
                   Log out
                 </button>
               </form>
-              <form action={logoutEverywhere}>
+              <form action={logoutEverywhere} onSubmit={clearAllDrafts}>
                 <button
                   type="submit"
                   className="flex w-full items-start gap-2.5 rounded-xl px-3 py-2.5 text-left text-[0.88rem] text-ink transition-colors hover:bg-paper focus-visible:outline-2 focus-visible:outline-ink"

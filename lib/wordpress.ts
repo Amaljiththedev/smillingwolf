@@ -5,6 +5,7 @@ import {
   type ExportType,
   type Range,
 } from "@/lib/consultation";
+import type { Client, Invoice } from "@/lib/admin/model";
 import marketHill from "@/lib/demo/market-hill.json";
 
 /*
@@ -386,4 +387,48 @@ export async function uploadMedia(site: string | undefined, file: { name: string
     throw new WordPressError("WordPress did not return the uploaded file.", 502);
   }
   return { id: body.id, url: body.source_url, size: file.bytes.byteLength, type: body.mime_type ?? file.type };
+}
+
+/* ---------- Smiling Wolf admin: clients and invoices (network admins only) ----------
+   Routes the plugin provides for /admin; the contract is in docs/admin-api.md.
+   Demo mode never reaches these: lib/admin/store.ts serves example data instead. */
+
+export type ClientInput = Omit<Client, "id" | "createdAt">;
+export type InvoiceInput = Pick<Invoice, "description" | "amount" | "issuedAt" | "dueAt" | "status">;
+
+export function wpListClients(): Promise<Client[]> {
+  return callNetwork<Client[]>("/admin/clients");
+}
+
+export function wpCreateClient(input: ClientInput): Promise<Client> {
+  return callNetwork<Client>("/admin/clients", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
+}
+
+export function wpUpdateClient(id: string, patch: Partial<ClientInput>): Promise<Client> {
+  return callNetwork<Client>(`/admin/clients/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patch),
+  });
+}
+
+export function wpListInvoices(): Promise<Invoice[]> {
+  return callNetwork<Invoice[]>("/admin/invoices");
+}
+
+/** The plugin gives the invoice its number, so two people adding at once never share one. */
+export function wpCreateInvoice(clientId: string, input: InvoiceInput): Promise<Invoice> {
+  return callNetwork<Invoice>(`/admin/clients/${encodeURIComponent(clientId)}/invoices`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+}
+
+export function wpUpdateInvoice(id: string, patch: Pick<Invoice, "status"> & { paidAt?: string | null }): Promise<Invoice> {
+  return callNetwork<Invoice>(`/admin/invoices/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patch),
+  });
 }

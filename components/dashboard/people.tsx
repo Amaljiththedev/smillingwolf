@@ -2,7 +2,10 @@
 
 import { Loader2, UserPlus } from "lucide-react";
 import { useId, useState, useTransition, type FormEvent } from "react";
+import { DraftNote, FieldError, focusFirst, invalidClass, invalidProps } from "@/components/ui/form-bits";
 import { inviteToSite, removeFromSite } from "@/lib/actions/people";
+import { useFormDraft } from "@/lib/form-draft";
+import { EMAIL_MAX, checkInvite, emailProblem, normaliseEmail, personNameProblem, tidy, type FieldErrors } from "@/lib/validation";
 import type { Person } from "@/lib/wordpress";
 import { SCREEN } from "@/lib/layout";
 import { cn } from "@/lib/utils";
@@ -12,8 +15,6 @@ import { Reveal } from "./charts";
   Who can open this site. Everyone listed can edit its page and read its
   results; the Smiling Wolf team can always open it and is not listed.
 */
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const inputClass =
   "h-12 w-full rounded-xl bg-[#ffffff] px-4 text-[0.95rem] text-ink placeholder:text-ink/40 transition-shadow focus:outline-none focus:ring-2 focus:ring-ink/20 disabled:opacity-60";
@@ -35,8 +36,9 @@ export function People({
 }) {
   const id = useId();
   const [people, setPeople] = useState(initial);
-  const [email, setEmail] = useState("");
-  const [name, setName] = useState("");
+  const draft = useFormDraft(`invite:${siteId}`, { email: "", name: "" });
+  const { email, name } = draft.values;
+  const [errors, setErrors] = useState<FieldErrors<"email" | "name">>({});
   const [notice, setNotice] = useState<Notice>(null);
   const [confirming, setConfirming] = useState<number | null>(null);
   const [pending, startTransition] = useTransition();
@@ -44,20 +46,27 @@ export function People({
 
   function invite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!EMAIL_RE.test(email.trim())) {
-      setNotice({ tone: "error", text: "Enter an email address like name@council.gov.uk." });
+    const checked = checkInvite({ email, name });
+    if (!checked.ok) {
+      setErrors(checked.errors);
+      setNotice(null);
+      focusFirst(checked.errors, ["email", "name"], (field) => `${id}-${field}`);
       return;
     }
+    if (people.some((p) => p.email.toLowerCase() === checked.value.email)) {
+      setErrors({ email: "This person can already open this site." });
+      return;
+    }
+    setErrors({});
     startTransition(async () => {
-      const result = await inviteToSite(siteId, { email, name });
+      const result = await inviteToSite(siteId, checked.value);
       if (!result.ok) {
         setNotice({ tone: "error", text: result.error });
         return;
       }
       const { person, emailed } = result.data;
       setPeople((current) => [...current.filter((p) => p.id !== person.id), person]);
-      setEmail("");
-      setName("");
+      draft.discard();
       setNotice(
         emailed
           ? { tone: "ok", text: person.pending ? `Invite sent to ${person.email}.` : `${person.email} can now open this site. We have emailed them.` }
@@ -101,6 +110,7 @@ export function People({
             <p className="mt-3 text-[0.92rem] leading-[1.55] text-ink/60">
               New people get an email with a link to choose their password. It works for 24 hours.
             </p>
+            {!demo && <DraftNote className="mt-5" restored={draft.restored} savedAt={draft.savedAt} onDiscard={draft.discard} />}
             <div className="mt-6 flex flex-col gap-4">
               <div className="flex flex-col gap-2">
                 <label htmlFor={`${id}-email`} className="text-[0.88rem] text-ink">
@@ -114,11 +124,18 @@ export function People({
                   autoCapitalize="none"
                   spellCheck={false}
                   placeholder="name@council.gov.uk"
+                  maxLength={EMAIL_MAX}
                   value={email}
-                  onChange={(event) => setEmail(event.target.value)}
+                  onChange={(event) => {
+                    draft.set("email", event.target.value);
+                    if (errors.email) setErrors((previous) => ({ ...previous, email: undefined }));
+                  }}
+                  onBlur={() => email.trim() && setErrors((previous) => ({ ...previous, email: emailProblem(normaliseEmail(email)) ?? undefined }))}
                   disabled={demo}
-                  className={inputClass}
+                  className={cn(inputClass, invalidClass(errors.email))}
+                  {...invalidProps(errors, "email", `${id}-email`)}
                 />
+                <FieldError id={`${id}-email`}>{errors.email}</FieldError>
               </div>
               <div className="flex flex-col gap-2">
                 <label htmlFor={`${id}-name`} className="text-[0.88rem] text-ink">
@@ -129,10 +146,16 @@ export function People({
                   autoComplete="off"
                   value={name}
                   maxLength={80}
-                  onChange={(event) => setName(event.target.value)}
+                  onChange={(event) => {
+                    draft.set("name", event.target.value);
+                    if (errors.name) setErrors((previous) => ({ ...previous, name: undefined }));
+                  }}
+                  onBlur={() => name.trim() && setErrors((previous) => ({ ...previous, name: personNameProblem(tidy(name)) ?? undefined }))}
                   disabled={demo}
-                  className={inputClass}
+                  className={cn(inputClass, invalidClass(errors.name))}
+                  {...invalidProps(errors, "name", `${id}-name`)}
                 />
+                <FieldError id={`${id}-name`}>{errors.name}</FieldError>
               </div>
               <button
                 type="submit"

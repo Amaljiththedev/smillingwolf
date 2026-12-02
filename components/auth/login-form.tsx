@@ -7,18 +7,14 @@ import { useActionState, useId, useState, type FormEvent } from "react";
 import { login, type LoginState } from "@/lib/actions/auth";
 import { EASE_CARD } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { EMAIL_MAX, checkLogin, emailProblem, normaliseEmail, type FieldErrors } from "@/lib/validation";
 
-type Errors = Partial<Record<"email" | "password", string>>;
+type Errors = FieldErrors<"email" | "password">;
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
+/* The same rules the login action runs (lib/validation.ts). */
 function validate(email: string, password: string): Errors {
-  const errors: Errors = {};
-  if (!email.trim()) errors.email = "Enter your email address.";
-  else if (!EMAIL_RE.test(email.trim()))
-    errors.email = "Enter an email address like name@council.gov.uk.";
-  if (!password) errors.password = "Enter your password.";
-  return errors;
+  const checked = checkLogin({ email, password });
+  return checked.ok ? {} : checked.errors;
 }
 
 const inputClass =
@@ -69,10 +65,15 @@ export function LoginForm({ next = "/builder" }: { next?: string }) {
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
+          maxLength={EMAIL_MAX}
           value={email}
           onChange={(event) => {
             setEmail(event.target.value);
             if (errors.email) setErrors((previous) => ({ ...previous, email: undefined }));
+          }}
+          onBlur={() => {
+            /* Check once they leave the field, but not while it is still empty. */
+            if (email.trim()) setErrors((previous) => ({ ...previous, email: emailProblem(normaliseEmail(email)) ?? undefined }));
           }}
           className={cn(
             inputClass,
@@ -109,6 +110,7 @@ export function LoginForm({ next = "/builder" }: { next?: string }) {
             name="password"
             type={show ? "text" : "password"}
             autoComplete="current-password"
+            maxLength={4096}
             value={password}
             onChange={(event) => {
               setPassword(event.target.value);

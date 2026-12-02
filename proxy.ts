@@ -8,14 +8,15 @@ import { SESSION_COOKIE, verifySession } from "@/lib/session";
   1. Content Security Policy with a fresh nonce per request (lib/csp.ts).
      The policy goes on the request too, so Next.js can read the nonce and
      add it to its scripts, and on the response for the browser.
-  2. Guards the builder. An unsigned, tampered or expired cookie sends the
+  2. Guards the builder and the admin area. An unsigned, tampered or expired cookie sends the
      person to the log-in page, carrying where they were headed so they land
      back there afterwards.
 */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
-  if (pathname === "/builder" || pathname.startsWith("/builder/")) {
+  const gated = ["/builder", "/admin"].some((area) => pathname === area || pathname.startsWith(`${area}/`));
+  if (gated) {
     const session = await verifySession(request.cookies.get(SESSION_COOKIE)?.value);
     if (!session) {
       const url = new URL("/login", request.url);

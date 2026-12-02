@@ -9,6 +9,7 @@ import { SCREEN } from "@/lib/layout";
 import { EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { Reveal, fmt } from "./charts";
+import { cleanSearch } from "@/lib/validation";
 
 /*
   Comments left on the plan wait here until someone approves them. Approving
@@ -76,7 +77,7 @@ export function Moderation({
   }, [comments]);
 
   const filtered = useMemo(() => {
-    const needle = search.trim().toLowerCase();
+    const needle = cleanSearch(search).toLowerCase();
     const list = comments.filter(
       (c) =>
         c.status === tab &&
@@ -188,6 +189,7 @@ export function Moderation({
             value={search}
             onChange={(event) => resetPage(setSearch)(event.target.value)}
             placeholder="Search comments"
+            maxLength={100}
             className="h-11 w-full rounded-xl bg-paper pl-10 pr-3 text-[0.9rem] text-ink placeholder:text-ink/40 focus:outline-none focus:ring-2 focus:ring-ink/15"
           />
         </label>

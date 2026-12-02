@@ -1,3 +1,5 @@
+import { isDay } from "@/lib/validation";
+
 /*
   Shapes of the data the WordPress plugin (sw-consultation) returns from
   /wp-json/swc/v1/. WordPress stays the back end: Gravity Forms answers,
@@ -152,14 +154,11 @@ export function summaryRows(type: SummaryType, data: DashboardData): (string | n
 
 export type Range = { from?: string; to?: string };
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
-
-/** Keeps only well-formed Y-m-d dates, so nothing else reaches the WordPress query string. */
+/** Keeps only real Y-m-d dates, the right way round, so nothing else reaches the WordPress query string. */
 export function cleanRange(range: Range): Range {
-  return {
-    from: range.from && DAY.test(range.from) ? range.from : undefined,
-    to: range.to && DAY.test(range.to) ? range.to : undefined,
-  };
+  const from = typeof range.from === "string" && isDay(range.from) ? range.from : undefined;
+  const to = typeof range.to === "string" && isDay(range.to) ? range.to : undefined;
+  return from && to && from > to ? { from: to, to: from } : { from, to };
 }
 
 /* Brand colours for charts. Diverging scale runs coral (against) to ink (for). */

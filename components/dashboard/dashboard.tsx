@@ -18,6 +18,7 @@ import {
 import { SCREEN } from "@/lib/layout";
 import { EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { rangeProblems, type FieldErrors } from "@/lib/validation";
 import { Aura } from "@/components/landing/aura";
 import { CommentsMap } from "./comments-map";
 import { AreaChart, BarRow, Card, DataTable, Legend, Reveal, StackedRow, fmt } from "./charts";
@@ -64,6 +65,7 @@ export function Dashboard({ siteId, initial, note }: { siteId: string; initial: 
   const [preset, setPreset] = useState<Preset>("all");
   const [range, setRange] = useState<Range>({});
   const [error, setError] = useState<string | null>(null);
+  const [dateErrors, setDateErrors] = useState<FieldErrors<"from" | "to">>({});
   const [pending, startTransition] = useTransition();
 
   function load(next: Range) {
@@ -147,14 +149,22 @@ export function Dashboard({ siteId, initial, note }: { siteId: string; initial: 
                 exit={{ opacity: 0, x: -8 }}
                 transition={{ duration: 0.25, ease: EASE_OUT }}
                 className="flex flex-wrap items-center gap-2"
+                noValidate
                 onSubmit={(event) => {
                   event.preventDefault();
                   const form = new FormData(event.currentTarget);
-                  load({ from: String(form.get("from") || "") || undefined, to: String(form.get("to") || "") || undefined });
+                  const from = String(form.get("from") || "");
+                  const to = String(form.get("to") || "");
+                  /* Real dates, the right way round, and nothing from the future. */
+                  const found = rangeProblems(from, to, isoDay(new Date()));
+                  setDateErrors(found);
+                  if (found.from || found.to) return;
+                  load({ from: from || undefined, to: to || undefined });
                 }}
+                onChange={() => (dateErrors.from || dateErrors.to) && setDateErrors({})}
               >
-                <DateField name="from" label="From" defaultValue={range.from} />
-                <DateField name="to" label="To" defaultValue={range.to} />
+                <DateField name="from" label="From" defaultValue={range.from} max={isoDay(new Date())} error={dateErrors.from} />
+                <DateField name="to" label="To" defaultValue={range.to} max={isoDay(new Date())} error={dateErrors.to} />
                 <button
                   type="submit"
                   className="h-9 rounded-xl bg-ink px-4 text-[0.85rem] text-white transition-colors hover:bg-[#2c322c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
@@ -383,17 +393,32 @@ function Empty({ children }: { children: React.ReactNode }) {
   return <p className="py-8 text-center text-[0.85rem] text-ink/55">{children}</p>;
 }
 
-function DateField({ name, label, defaultValue }: { name: string; label: string; defaultValue?: string }) {
+function DateField({ name, label, defaultValue, max, error }: { name: string; label: string; defaultValue?: string; max?: string; error?: string }) {
+  const id = useId();
   return (
-    <label className="flex items-center gap-1.5 text-[0.8rem] text-ink/65">
-      {label}
-      <input
-        type="date"
-        name={name}
-        defaultValue={defaultValue}
-        className="h-9 rounded-xl border border-ink/10 bg-[#ffffff] px-3 text-[0.85rem] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
-      />
-    </label>
+    <span className="flex flex-col gap-1">
+      <label className="flex items-center gap-1.5 text-[0.8rem] text-ink/65">
+        {label}
+        <input
+          type="date"
+          name={name}
+          min="2000-01-01"
+          max={max}
+          defaultValue={defaultValue}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+          className={cn(
+            "h-9 rounded-xl border bg-[#ffffff] px-3 text-[0.85rem] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink",
+            error ? "border-[#d4403a]" : "border-ink/10",
+          )}
+        />
+      </label>
+      {error && (
+        <span id={`${id}-error`} className="text-[0.75rem] text-ink">
+          {error}
+        </span>
+      )}
+    </span>
   );
 }
 

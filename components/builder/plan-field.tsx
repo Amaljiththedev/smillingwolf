@@ -247,6 +247,7 @@ export function PlanField({
             />
             <input
               type="text"
+              maxLength={60}
               value={layer.label}
               onChange={(event) => update({ layers: value.layers.map((l, i) => (i === index ? { ...l, label: event.target.value } : l)) })}
               aria-label={`Name of layer ${index + 1}`}

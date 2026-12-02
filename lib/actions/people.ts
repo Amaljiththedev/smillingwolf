@@ -3,6 +3,7 @@
 import { appAddress } from "@/lib/auth";
 import { hit } from "@/lib/rate-limit";
 import { openSite } from "@/lib/site-access";
+import { checkInvite, firstError } from "@/lib/validation";
 import { WordPressError, invitePerson, removePerson, type Person } from "@/lib/wordpress";
 
 /*
@@ -13,8 +14,6 @@ import { WordPressError, invitePerson, removePerson, type Person } from "@/lib/w
 */
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 async function siteFor(siteId: string) {
   const access = await openSite(siteId);
@@ -41,9 +40,9 @@ export async function inviteToSite(
 ): Promise<Result<{ person: Person; emailed: boolean }>> {
   return attempt(async () => {
     const { session, slug } = await siteFor(siteId);
-    const email = String(input.email ?? "").trim().toLowerCase().slice(0, 200);
-    const name = String(input.name ?? "").trim().replace(/\s+/g, " ").slice(0, 80);
-    if (!EMAIL_RE.test(email)) throw new WordPressError("Enter an email address like name@council.gov.uk.", 400);
+    const checked = checkInvite({ email: input?.email, name: input?.name });
+    if (!checked.ok) throw new WordPressError(firstError(checked.errors), 400);
+    const { email, name } = checked.value;
     if (!hit(`invite:${session.uid}`, 20, 60 * 60_000)) {
       throw new WordPressError("That is a lot of invites in an hour. Wait a while and try again.", 429);
     }

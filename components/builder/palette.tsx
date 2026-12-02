@@ -90,6 +90,7 @@ export function Palette({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search blocks"
+            maxLength={100}
             className="h-10 w-full rounded-xl bg-white pl-9 pr-3 text-[0.85rem] text-ink placeholder:text-ink/40 focus:outline-none focus:ring-2 focus:ring-ink/20"
           />
         </label>
