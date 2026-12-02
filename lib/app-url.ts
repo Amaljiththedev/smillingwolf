@@ -11,7 +11,32 @@
 const ORIGIN_RE = /^https?:\/\/[a-z0-9.-]+(:\d{1,5})?$/i;
 const HOST_RE = /^[a-z0-9.-]+(:\d{1,5})?$/i;
 
-type Env = { APP_URL?: string; NODE_ENV?: string };
+type Env = { APP_URL?: string; NODE_ENV?: string; ALLOWED_ORIGINS?: string };
+
+/** Addresses the app is served at besides APP_URL. Add more with ALLOWED_ORIGINS (comma-separated). */
+export const KNOWN_ORIGINS: readonly string[] = ["https://smillingwolf.vercel.app"];
+
+/** Every origin that counts as this app: APP_URL, the known addresses, and ALLOWED_ORIGINS. Exact origins only. */
+export function allowedOrigins(env: Env): string[] {
+  const list = [env.APP_URL, ...KNOWN_ORIGINS, ...(env.ALLOWED_ORIGINS ?? "").split(",")];
+  const out = new Set<string>();
+  for (const value of list) {
+    const text = value?.trim();
+    if (!text) continue;
+    try {
+      const origin = new URL(text).origin;
+      if (ORIGIN_RE.test(origin)) out.add(origin);
+    } catch {
+      /* Not an address: ignored. */
+    }
+  }
+  return [...out];
+}
+
+/** The host names in allowedOrigins, for telling the app's own addresses from clients' domains. */
+export function allowedHosts(env: Env): string[] {
+  return allowedOrigins(env).map((origin) => new URL(origin).host.toLowerCase());
+}
 
 /**
  * Whether a browser request's Origin header is this app. Compared with
@@ -27,8 +52,9 @@ export function originAllowed(origin: string | null, env: Env, host: string | nu
   } catch {
     return false;
   }
+  if (allowedOrigins(env).includes(sent.origin)) return true;
   const configured = appOrigin({ APP_URL: env.APP_URL }, null, null);
-  if (configured) return sent.origin === configured;
+  if (configured) return false;
   return Boolean(host) && sent.host === host;
 }
 

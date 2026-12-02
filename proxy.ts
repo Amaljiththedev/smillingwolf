@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { IMAGE_CSP, isImagePath, newNonce, pageCsp } from "@/lib/csp";
 import { SESSION_COOKIE, verifySession } from "@/lib/session";
+import { allowedHosts } from "@/lib/app-url";
 import { normaliseSitesDomain, siteFromHost } from "@/lib/site-address";
 
 /*
@@ -32,7 +33,7 @@ function hostOf(url: string | undefined): string | null {
 function customDomain(host: string | null, sitesDomain: string | null): string | null {
   if (!host || !process.env.CUSTOM_DOMAIN_TARGET) return null;
   const name = host.toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
-  const ours = [hostOf(process.env.APP_URL), hostOf(process.env.PUBLIC_SITE_URL), sitesDomain, process.env.CUSTOM_DOMAIN_TARGET]
+  const ours = [...allowedHosts(process.env), hostOf(process.env.PUBLIC_SITE_URL), sitesDomain, process.env.CUSTOM_DOMAIN_TARGET]
     .filter((value): value is string => Boolean(value))
     .map((value) => value.toLowerCase().replace(/:\d+$/, ""));
   if (name === "localhost" || name.endsWith(".localhost") || /^[\d.]+$/.test(name) || name.includes("[")) return null;

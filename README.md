@@ -30,6 +30,7 @@ folder: `docker compose up -d`, then `bash setup.sh`) and set the WordPress valu
 | `WP_API_URL` | WordPress network address, e.g. `http://localhost`. |
 | `WP_API_USER`, `WP_API_APP_PASSWORD` | A network (super) admin account used only by this server, and its application password. |
 | `APP_URL` | This app's address, for links in reset and invite emails, e.g. `https://app.smilingwolf.co.uk`. **Required in production** for those emails. |
+| `ALLOWED_ORIGINS` | Other exact addresses the app is served at, comma-separated, besides `APP_URL`. `https://smillingwolf.vercel.app` is always allowed. They count as the app's own for form safety checks, and can never be taken as a client's domain. |
 | `PUBLIC_SITE_URL` | Address of published pages, e.g. `https://www.smilingwolf.co.uk`. Defaults to the request's host. |
 | `SITES_DOMAIN` | Gives each site its own subdomain: `consultation.smilingwolf.co.uk` serves `millbrook` at `millbrook.consultation.smilingwolf.co.uk`, and old `/millbrook` links redirect there. Needs a wildcard DNS record (`*.` that domain) and certificate. Changing domain later is only this setting. Locally: `localhost:3000`. |
 | `CUSTOM_DOMAIN_TARGET` | Clients' own domains: the host name they point a CNAME record at, e.g. `sites.consultation.smilingwolf.co.uk`. When set, any other host's home page is looked up as a client domain (set in the editor's page settings). The hosting must issue a certificate per client domain. |

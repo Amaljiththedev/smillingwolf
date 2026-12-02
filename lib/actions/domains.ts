@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { allowedHosts } from "@/lib/app-url";
 import { customDomainProblem, normaliseDomain } from "@/lib/custom-domains";
 import { checkDomainDns, domainTakenBy, domainTarget, setSiteDomain } from "@/lib/domain-store";
 import { hit } from "@/lib/rate-limit";
@@ -48,6 +49,7 @@ export async function saveDomainAction(siteId: string, value: string): Promise<R
       return { ok: true, data: { domain: null, connected: false, checkedAt: null, target: domainTarget() } };
     }
     const problem = customDomainProblem(domain, [
+      ...allowedHosts(process.env),
       sitesDomain(),
       hostOf(process.env.APP_URL),
       hostOf(process.env.PUBLIC_SITE_URL),

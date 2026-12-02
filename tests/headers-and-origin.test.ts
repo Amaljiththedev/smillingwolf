@@ -81,3 +81,12 @@ test("with APP_URL set, only that origin counts, whatever the Host header says",
   assert.equal(originAllowed("https://evil.test", env, "evil.test"), false);
   assert.equal(originAllowed("http://app.example.com", env, "app.example.com"), false);
 });
+
+test("the Vercel address and ALLOWED_ORIGINS also count as the app, exactly", () => {
+  const env = { APP_URL: "https://app.example.com", ALLOWED_ORIGINS: "https://preview.example.com, not a url" };
+  assert.equal(originAllowed("https://smillingwolf.vercel.app", env, "smillingwolf.vercel.app"), true);
+  assert.equal(originAllowed("https://preview.example.com", env, "x"), true);
+  assert.equal(originAllowed("https://smillingwolf.vercel.app.evil.test", env, "x"), false);
+  assert.equal(originAllowed("http://smillingwolf.vercel.app", env, "x"), false);
+  assert.equal(originAllowed("https://other.vercel.app", env, "other.vercel.app"), false);
+});
