@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import Link from "next/link";
 import { ArrowRight, Eye, EyeOff, Info } from "lucide-react";
 import { useActionState, useId, useState, type FormEvent } from "react";
 import { login, type LoginState } from "@/lib/actions/auth";
@@ -95,12 +96,12 @@ export function LoginForm({ next = "/builder" }: { next?: string }) {
           <label htmlFor={`${id}-password`} className="text-[0.94rem] font-medium text-ink">
             Password
           </label>
-          <a
-            href="mailto:team@smilingwolf.co.uk?subject=Openplan%20password%20reset"
+          <Link
+            href="/forgot-password"
             className="text-[0.82rem] text-ink/70 underline decoration-ink/30 underline-offset-4 transition-colors hover:text-ink hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           >
             Forgot password?
-          </a>
+          </Link>
         </div>
         <div className="relative">
           <input
@@ -188,8 +189,8 @@ export function LoginForm({ next = "/builder" }: { next?: string }) {
       <p className="flex gap-3 rounded-sw border border-ink/10 bg-paper p-3.5 text-[0.84rem] leading-snug text-ink/80">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <span>
-          Use the account your Smiling Wolf contact set up for you. After 5 wrong passwords the
-          account is paused for 15 minutes.
+          Use the account you were invited to, or the one your Smiling Wolf contact set up. After
+          5 wrong passwords the account is paused for 15 minutes.
         </span>
       </p>
     </form>

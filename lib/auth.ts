@@ -2,6 +2,7 @@ import { timingSafeEqual, createHash } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { connection } from "next/server";
 import { cache } from "react";
+import { appOrigin } from "@/lib/app-url";
 import type { Viewer } from "@/lib/authz";
 import { SESSION_COOKIE, SESSION_MAX_AGE, signSession, verifySession, type Session } from "@/lib/session";
 import { WordPressError, checkPassword, getUser, isDemo, type AppUser } from "@/lib/wordpress";
@@ -61,6 +62,12 @@ export async function clientAddress(): Promise<string> {
   const h = await headers();
   const forwarded = h.get("x-forwarded-for")?.split(",")[0]?.trim();
   return (forwarded || h.get("x-real-ip") || "").slice(0, 64);
+}
+
+/** This app's origin for links in emails; null when APP_URL is missing in production. */
+export async function appAddress(): Promise<string | null> {
+  const h = await headers();
+  return appOrigin(process.env, h.get("x-forwarded-host") ?? h.get("host"), h.get("x-forwarded-proto"));
 }
 
 export type SignInResult = { ok: true; user: Session } | { ok: false; error: string };

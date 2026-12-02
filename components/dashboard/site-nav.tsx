@@ -18,6 +18,7 @@ const TABS = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/moderate", label: "Moderation" },
   { href: "/report", label: "Report" },
+  { href: "/people", label: "People" },
 ] as const;
 
 export function SiteNav({ site, extra }: { site: Pick<Site, "id" | "name" | "wordpress">; extra?: React.ReactNode }) {

@@ -5,7 +5,7 @@ consultation page from blocks, publish it at `{address}/{site-name}`, and read t
 dashboard, comment moderation, report and CSV downloads.
 
 - **Front end:** this Next.js app (Next 16, React 19, Tailwind 4, MapLibre).
-- **Back end:** WordPress multisite with the **SW Consultation** plugin (0.11.0+). WordPress
+- **Back end:** WordPress multisite with the **SW Consultation** plugin (0.12.0+). WordPress
   holds the accounts, the scheme sites, the saved pages and every response. Clients never see
   WordPress; this app's server talks to it with an application password.
 
@@ -29,6 +29,7 @@ folder: `docker compose up -d`, then `bash setup.sh`) and set the WordPress valu
 | `AUTH_SECRET` | Signs session cookies. **Required in production** (32+ random characters); the app refuses to sign anyone in without it. |
 | `WP_API_URL` | WordPress network address, e.g. `http://localhost`. |
 | `WP_API_USER`, `WP_API_APP_PASSWORD` | A network (super) admin account used only by this server, and its application password. |
+| `APP_URL` | This app's address, for links in reset and invite emails, e.g. `https://app.smilingwolf.co.uk`. **Required in production** for those emails. |
 | `PUBLIC_SITE_URL` | Address of published pages, e.g. `https://www.smilingwolf.co.uk`. Defaults to the request's host. |
 | `DEMO_LOGIN_PASSWORD` | Demo copy only: the password that lets people in. |
 | `NEXT_PUBLIC_AERIAL_*` | Optional aerial base map tiles for the map block. |
@@ -50,7 +51,8 @@ CI (`.github/workflows/ci.yml`) runs all of these, plus `npm audit`, on every pu
 | --- | --- |
 | `app/login` | Sign-in. The password is checked by WordPress (`lib/auth.ts`). |
 | `app/builder` | Sites list and **New site** (name and web address). |
-| `app/builder/[id]` | Editor, preview, dashboard, moderation, report, downloads, uploads. |
+| `app/forgot-password`, `app/reset-password` | Ask for a reset link; choose a password from a reset or invite link. |
+| `app/builder/[id]` | Editor, preview, dashboard, moderation, report, people, downloads, uploads. |
 | `app/[site]` | A scheme's published page, open to the public. |
 | `lib/wordpress.ts` | The only code that calls WordPress. |
 | `lib/site-directory.ts` | Finds sites: example sites plus every scheme in WordPress. |
@@ -64,6 +66,19 @@ CI (`.github/workflows/ci.yml`) runs all of these, plus `npm audit`, on every pu
 this app's server account). Application passwords cannot be used to sign in. After 5 failed
 attempts in 15 minutes an account is locked for 15 minutes (and an address after 20); the app
 also slows repeated attempts from one address. Every failure gives the same message.
+
+**Password reset and invites.** "Forgot password?" asks WordPress to email a link to
+`APP_URL/reset-password`. The answer is the same whether or not the account exists, and WordPress
+sends at most 3 links an hour per account and 10 per address. The link uses WordPress's own reset
+key: single use, 24 hours. Setting a password ends every session of that account. Links are built
+from `APP_URL`, never from the request's Host header, so a forged Host cannot send someone's key
+to another server; the plugin also only accepts an origin, and only `SWC_APP_URL` when that
+constant is defined in `wp-config.php`. The reset page sends no Referer and is not indexed. New
+passwords need 12 to 200 characters and cannot be the email address.
+
+On a site's **People** tab, anyone who can open the site can invite others by email or remove
+them (not themselves). An email with no account gets one, with a random password nobody sees,
+and an invite link to choose their own. Removing someone takes effect on their next request.
 
 **Sessions.** An HMAC-signed, `HttpOnly`, `SameSite=Lax` cookie (`Secure` in production) holding
 the WordPress user id and a session version. It expires after 7 days, or when the browser closes
@@ -87,8 +102,6 @@ down Permissions-Policy, and HSTS in production.
 
 ## Known gaps
 
-- No password reset or account invites in the app yet: accounts are made in WordPress, and
-  "Forgot password?" emails the team.
 - Public survey and map-comment submissions from published pages are not wired yet; the
   plugin's public comment route already rate-limits per visitor.
 - The in-app rate limit is per server instance; WordPress's lockout is the shared one.

@@ -254,6 +254,61 @@ export function endAllSessions(id: number): Promise<{ sessionVersion: number }> 
   return callNetwork(`/auth/user/${Math.trunc(id)}/logout`, { method: "POST" });
 }
 
+/**
+ * Asks WordPress to email a password reset link that opens `appUrl`/reset-password.
+ * Always succeeds the same way, whether or not the account exists.
+ */
+export function requestPasswordReset(login: string, ip: string, appUrl: string): Promise<{ ok: true }> {
+  return callNetwork("/auth/reset", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ login, ip, appUrl }),
+  });
+}
+
+/** Sets a new password from an emailed link. Ends every session of that account. */
+export function resetPassword(login: string, key: string, password: string): Promise<{ ok: true; email: string }> {
+  return callNetwork("/auth/reset/confirm", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ login, key, password }),
+  });
+}
+
+/* ---------- People on a scheme site ---------- */
+
+export type Person = {
+  id: number;
+  email: string;
+  name: string;
+  /** Invited, has not chosen a password yet. */
+  pending: boolean;
+};
+
+/** Who can open this scheme site (network admins are left out: they can open every site). */
+export function listPeople(site: string): Promise<Person[]> {
+  if (isDemo()) return Promise.resolve([]);
+  return callNetwork<Person[]>(`/network/sites/${sitePath(site)}/people`);
+}
+
+/** Gives someone access, making their account and emailing them a link when they have none. */
+export function invitePerson(
+  site: string,
+  input: { email: string; name: string; appUrl: string; inviter: number },
+): Promise<{ person: Person; emailed: boolean }> {
+  if (isDemo()) throw new WordPressError("Inviting people needs the WordPress back end. This is the demo copy.", 503);
+  return callNetwork(`/network/sites/${sitePath(site)}/people`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+}
+
+export function removePerson(site: string, id: number): Promise<{ ok: true }> {
+  if (isDemo()) throw new WordPressError("Changing who has access needs the WordPress back end. This is the demo copy.", 503);
+  return callNetwork(`/network/sites/${sitePath(site)}/people/${Math.trunc(id)}`, { method: "DELETE" });
+}
+
 /** Every scheme site in the WordPress network. Empty in demo mode. */
 export function listSchemes(): Promise<SchemeSummary[]> {
   if (isDemo()) return Promise.resolve([]);

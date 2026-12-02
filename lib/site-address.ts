@@ -10,6 +10,7 @@ export const RESERVED_SLUGS = new Set([
   "plan-image", "fonts", "static", "public", "assets", "images", "favicon-ico", "robots-txt", "sitemap",
   "wp-admin", "wp-json", "wp-content", "wp-includes", "wp-login", "feed", "embed",
   "www", "web", "root", "admin", "main", "invite", "administrator", "files", "blog",
+  "forgot-password", "reset-password", "people",
 ]);
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
