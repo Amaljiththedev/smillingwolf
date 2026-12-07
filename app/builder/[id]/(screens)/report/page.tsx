@@ -2,11 +2,11 @@ import { Download, FileSpreadsheet } from "lucide-react";
 import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/dashboard/print-button";
 import { WordPressNotice } from "@/components/dashboard/wordpress-notice";
-import { DOWNLOADS, cleanRange, type DashboardData, type Range } from "@/lib/consultation";
+import { DOWNLOADS, cleanRange, hasAnswers, secondTile, type DashboardData, type Range } from "@/lib/consultation";
 import { requireSite } from "@/lib/site-access";
 import { SCREEN } from "@/lib/layout";
 import { cn } from "@/lib/utils";
-import { WordPressError, getDashboard } from "@/lib/wordpress";
+import { WordPressError, getDashboard, isDemo } from "@/lib/wordpress";
 
 export const instant = false;
 
@@ -45,7 +45,7 @@ export default async function ReportPage({
   return (
     <>
       <main className="min-h-[calc(100svh-3.5rem)] bg-white print:bg-white">
-        {data ? <Report data={data} range={range} siteId={site.id} /> : <WordPressNotice message={error ?? ""} />}
+        {data ? <Report data={data} range={range} siteId={site.id} example={isDemo()} /> : <WordPressNotice message={error ?? ""} />}
       </main>
     </>
   );
@@ -54,15 +54,16 @@ export default async function ReportPage({
 /* Cards on screen; plain white blocks with a hairline when printed. */
 const CARD = "rounded-[1.5rem] bg-paper p-6 md:p-7 print:rounded-none print:border-t print:border-ink/20 print:bg-white print:px-0";
 
-function Report({ data, range, siteId }: { data: DashboardData; range: Range; siteId: string }) {
+function Report({ data, range, siteId, example }: { data: DashboardData; range: Range; siteId: string; example: boolean }) {
   const s = data.summary;
   const period =
     range.from || range.to
       ? `${range.from ? day(range.from) : "The start"} to ${range.to ? day(range.to) : "today"}`
       : "All responses so far";
+  const second = secondTile(data);
   const tiles: [string, number | string][] = [
     ["Responses", s.responses],
-    s.support_pct !== null ? ["Support the plans", `${s.support_pct}%`] : ["Written answers", s.written],
+    [second.label, second.suffix ? `${second.value}${second.suffix}` : second.value],
     ["Comments", s.comments],
     ["Quick reactions", s.reactions],
   ];
@@ -197,7 +198,7 @@ function Report({ data, range, siteId }: { data: DashboardData; range: Range; si
           ).map(([label, groups]) => (
             <div key={label} className={cn(CARD, "break-inside-avoid")}>
               <h3 className="font-serif text-[1.45rem] leading-none tracking-[-0.03em]">{label}</h3>
-              {groups.some((g) => g.count > 0) ? (
+              {hasAnswers(groups) ? (
                 <ul className="mt-4 text-[0.88rem]">
                   {groups
                     .filter((g) => g.count > 0)
@@ -216,7 +217,7 @@ function Report({ data, range, siteId }: { data: DashboardData; range: Range; si
         </div>
       </Section>
 
-      <p className="mt-12 text-[0.82rem] text-ink/45">Example data</p>
+      {example && <p className="mt-12 text-[0.82rem] text-ink/45">Example data</p>}
     </article>
   );
 }

@@ -147,12 +147,37 @@ export function summaryRows(type: SummaryType, data: DashboardData): (string | n
         ["Connection to the area", data.respondents.connection],
         ["Postcode", data.respondents.postcode],
       ] as const;
-      for (const [label, list] of groups) for (const g of list) rows.push([label, g.label, g.count]);
+      for (const [label, list] of groups) if (hasAnswers(list)) for (const g of list) rows.push([label, g.label, g.count]);
       return rows;
     }
     case "timeline":
       return [["Day", "Responses"], ...data.timeline.map((p) => [p.date, p.count])];
   }
+}
+
+/*
+  The "Not given" / "Prefer not to say" group (key "") also counts everyone
+  who was never asked, so on its own it says nothing. A grouping is only
+  worth showing once somebody gave a real answer.
+*/
+function unanswered(g: Group): boolean {
+  return g.key === "" || (g.key === undefined && g.label === "Not given");
+}
+
+export function hasAnswers(groups: Group[]): boolean {
+  return groups.some((g) => g.count > 0 && !unanswered(g));
+}
+
+/**
+ * The headline tile beside Responses: support for the plans when the survey
+ * asks it, written answers when it has free-text questions, otherwise the
+ * comments that are approved and showing on the page.
+ */
+export function secondTile(data: DashboardData): { label: string; value: number; suffix?: string } {
+  const s = data.summary;
+  if (s.support_pct !== null) return { label: "Support the plans", value: s.support_pct, suffix: "%" };
+  if (data.questionnaire.some((q) => q.type === "text")) return { label: "Written answers", value: s.written };
+  return { label: "Approved comments", value: data.comments.filter((c) => c.status === "approved").length };
 }
 
 export type Range = { from?: string; to?: string };

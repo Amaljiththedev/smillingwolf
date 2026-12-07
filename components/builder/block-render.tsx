@@ -365,11 +365,17 @@ function TextBlock({ props }: BlockProps) {
   );
 }
 
-function Footer({ props }: BlockProps) {
+function Footer({ props, editing }: BlockProps) {
+  const contact = readText(props, "contact");
   return (
     <div className="border-t border-ink/10 px-5 py-6 @lg:px-8 @3xl:px-12">
       <div className={cn(inner, "flex flex-col gap-1.5 text-[0.84rem] text-ink/70 @lg:flex-row @lg:items-center @lg:justify-between")}>
-        <span className="break-words">{readText(props, "contact")}</span>
+        {contact ? (
+          <span className="break-words">{contact}</span>
+        ) : (
+          /* Only editors see the reminder; visitors see nothing until a contact is added. */
+          editing && <span className="italic text-ink/40">Add a contact email or phone</span>
+        )}
         <span>{readText(props, "note")}</span>
       </div>
     </div>
@@ -777,18 +783,21 @@ function Documents({ props, editing }: BlockProps) {
   );
 }
 
-function Contact({ props, accent }: BlockProps) {
+function Contact({ props, accent, editing }: BlockProps) {
   const rows = [
     { icon: Mail, label: "Email", value: readText(props, "email") },
     { icon: Phone, label: "Phone", value: readText(props, "phone") },
     { icon: MapPin, label: "Post", value: readText(props, "address") },
     { icon: Clock, label: "Hours", value: readText(props, "hours") },
   ].filter((row) => row.value);
+  /* With no details yet, visitors get nothing rather than an empty heading. */
+  if (!rows.length && !editing) return null;
 
   return (
     <div className={section}>
       <div className={inner}>
         <Heading>{readText(props, "title")}</Heading>
+        {!rows.length && <p className="mt-3 text-[0.9rem] italic text-ink/40">Add an email, phone or postal address.</p>}
         <dl className="mt-5 grid gap-3 @lg:grid-cols-2">
           {rows.map(({ icon: Icon, label, value }) => (
             <div key={label} className="flex gap-3 rounded-xl border border-ink/10 bg-white p-4">

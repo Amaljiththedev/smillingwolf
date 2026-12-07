@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { Dashboard } from "@/components/dashboard/dashboard";
 import { WordPressNotice } from "@/components/dashboard/wordpress-notice";
 import { requireSite } from "@/lib/site-access";
-import { WordPressError, getDashboard } from "@/lib/wordpress";
+import { WordPressError, getDashboard, isDemo } from "@/lib/wordpress";
 
 export const instant = false;
 
@@ -23,7 +23,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ id: 
   return (
     <>
       <main className="min-h-[calc(100svh-3.5rem)] bg-white">
-        {data ? <Dashboard siteId={site.id} initial={data} /> : <WordPressNotice message={error ?? ""} />}
+        {data ? <Dashboard siteId={site.id} initial={data} example={isDemo()} /> : <WordPressNotice message={error ?? ""} />}
       </main>
     </>
   );

@@ -9,6 +9,8 @@ import {
   DOWNLOADS,
   REACTION_COLOURS,
   SCALE_COLOURS,
+  hasAnswers,
+  secondTile,
   type DashboardData,
   type Group,
   type Question,
@@ -60,7 +62,18 @@ function query(range: Range): string {
   return s ? `?${s}` : "";
 }
 
-export function Dashboard({ siteId, initial, note }: { siteId: string; initial: DashboardData; note?: string | null }) {
+export function Dashboard({
+  siteId,
+  initial,
+  note,
+  example = false,
+}: {
+  siteId: string;
+  initial: DashboardData;
+  note?: string | null;
+  /** True in the demo copy, where the figures are made up. */
+  example?: boolean;
+}) {
   const [data, setData] = useState(initial);
   const [preset, setPreset] = useState<Preset>("all");
   const [range, setRange] = useState<Range>({});
@@ -208,11 +221,7 @@ export function Dashboard({ siteId, initial, note }: { siteId: string; initial: 
             <div className="grid gap-3 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)]">
               <Tile label="Responses" value={s.responses} index={0} large />
               <div className="grid grid-cols-2 gap-3">
-                {s.support_pct !== null ? (
-                  <Tile label="Support the plans" value={s.support_pct} suffix="%" index={1} />
-                ) : (
-                  <Tile label="Written answers" value={s.written} index={1} />
-                )}
+                <Tile {...secondTile(data)} index={1} />
                 <Tile
                   label={data.site.place === "plan" ? "Comments on the plan" : "Map comments"}
                   value={s.comments}
@@ -327,9 +336,11 @@ export function Dashboard({ siteId, initial, note }: { siteId: string; initial: 
           {showSupport && <TimelineCard data={data} className="lg:col-span-2 xl:col-span-1" />}
         </div>
 
-        <p className="mt-10 text-[0.82rem] text-ink/45">
-          Example data. Answers come from the scheme&apos;s questionnaire in WordPress and update as people respond.
-        </p>
+        {example && (
+          <p className="mt-10 text-[0.82rem] text-ink/45">
+            Example data. Answers come from the scheme&apos;s questionnaire in WordPress and update as people respond.
+          </p>
+        )}
       </div>
     </div>
   );
@@ -849,7 +860,7 @@ function RespondentsCard({ data }: { data: DashboardData }) {
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.22, ease: EASE_OUT }}
         >
-          {total === 0 ? (
+          {total === 0 || !hasAnswers(groups) ? (
             <Empty>Nobody has answered this yet.</Empty>
           ) : (
             <ul>

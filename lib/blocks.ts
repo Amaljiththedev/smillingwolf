@@ -55,7 +55,8 @@ export type SubField = {
 type When = { when?: { key: string; is: readonly string[] } };
 
 export type Field = (
-  | { key: string; label: string; type: "text" | "textarea" | "date" | "url"; help?: string }
+  /** placeholder: a hint in the empty box, never published. */
+  | { key: string; label: string; type: "text" | "textarea" | "date" | "url"; help?: string; placeholder?: string }
   | {
       key: string;
       label: string;
@@ -207,12 +208,13 @@ export const BLOCK_DEFINITIONS: readonly BlockDefinition[] = [
     icon: PanelBottom,
     once: true,
     defaults: {
-      contact: "consultation@example.gov.uk",
+      /* Contact details start empty, so a made-up address can never be published. */
+      contact: "",
       note: "This consultation closes on 31 March.",
       animation: "fade",
     },
     fields: [
-      { key: "contact", label: "Contact", type: "text" },
+      { key: "contact", label: "Contact", type: "text", placeholder: "Email or phone for questions" },
       { key: "note", label: "Small print", type: "text" },
     ],
   },
@@ -534,18 +536,19 @@ export const BLOCK_DEFINITIONS: readonly BlockDefinition[] = [
     icon: Mail,
     defaults: {
       title: "Get in touch",
-      email: "consultation@example.gov.uk",
-      phone: "0800 000 0000",
-      address: "Freepost MARKET HILL CONSULTATION",
-      hours: "Phone line open Monday to Friday, 9am to 5pm.",
+      /* Contact details start empty, so made-up ones can never be published. */
+      email: "",
+      phone: "",
+      address: "",
+      hours: "",
       animation: "rise",
     },
     fields: [
       { key: "title", label: "Heading", type: "text" },
-      { key: "email", label: "Email", type: "text" },
-      { key: "phone", label: "Phone", type: "text" },
-      { key: "address", label: "Postal address", type: "textarea" },
-      { key: "hours", label: "Opening hours or note", type: "text" },
+      { key: "email", label: "Email", type: "text", placeholder: "consultation@your-organisation.gov.uk" },
+      { key: "phone", label: "Phone", type: "text", placeholder: "Phone number" },
+      { key: "address", label: "Postal address", type: "textarea", placeholder: "Freepost or postal address" },
+      { key: "hours", label: "Opening hours or note", type: "text", placeholder: "Phone line open Monday to Friday, 9am to 5pm." },
     ],
   },
 

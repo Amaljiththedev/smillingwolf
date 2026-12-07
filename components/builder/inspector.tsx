@@ -712,7 +712,7 @@ function BlockFields({
                 id={fieldId}
                 type={field.type === "text" ? "text" : field.type}
                 inputMode={field.type === "url" ? "url" : undefined}
-                placeholder={field.type === "url" ? "https://" : undefined}
+                placeholder={field.type === "url" ? "https://" : field.placeholder}
                 maxLength={EDITOR_LIMITS[field.type === "date" ? "text" : field.type]}
                 value={readText(block.props, field.key)}
                 onChange={(event) => onUpdate(field.key, event.target.value)}
@@ -726,6 +726,7 @@ function BlockFields({
               <textarea
                 id={fieldId}
                 rows={4}
+                placeholder={field.placeholder}
                 maxLength={EDITOR_LIMITS.textarea}
                 value={readText(block.props, field.key)}
                 onChange={(event) => onUpdate(field.key, event.target.value)}
