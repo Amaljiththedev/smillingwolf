@@ -4,6 +4,7 @@ import { PublicPage } from "@/components/site/public-page";
 import { SiteWarning } from "@/components/site/site-warning";
 import { publicSiteView } from "@/lib/admin/store";
 import { loadPublished } from "@/lib/site-directory";
+import { getPublicComments } from "@/lib/wordpress";
 
 /*
   A scheme's published page, shared by every address it is served at: the
@@ -18,9 +19,9 @@ export async function schemeMetadata(slug: string): Promise<Metadata> {
 }
 
 export async function SchemeView({ slug }: { slug: string }) {
-  const [page, view] = await Promise.all([loadPublished(slug), publicSiteView(slug)]);
+  const [page, view, comments] = await Promise.all([loadPublished(slug), publicSiteView(slug), getPublicComments(slug)]);
   if (!page) notFound();
   /* After a client's grace period, visitors get the data-removal warning instead (decision 5). */
   if (view === "warning") return <SiteWarning />;
-  return <PublicPage blocks={page.blocks} accent={page.accent} theme={page.theme} site={slug} />;
+  return <PublicPage blocks={page.blocks} accent={page.accent} theme={page.theme} site={slug} comments={comments} />;
 }

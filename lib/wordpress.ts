@@ -3,6 +3,7 @@ import {
   type Comment,
   type DashboardData,
   type ExportType,
+  type PublicComment,
   type Range,
 } from "@/lib/consultation";
 import type { Client, Invoice } from "@/lib/admin/model";
@@ -480,6 +481,42 @@ export function wpSetDomain(site: string, change: { domain: string | null; conne
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(change),
   });
+}
+
+/* ---------- What visitors see on a published page ---------- */
+
+/** Keeps only well-formed rows, so a bad row from WordPress can never break the public page. */
+function cleanPublicComments(rows: unknown): PublicComment[] {
+  if (!Array.isArray(rows)) return [];
+  return rows.flatMap((row): PublicComment[] => {
+    if (!row || typeof row !== "object") return [];
+    const c = row as Record<string, unknown>;
+    if (typeof c.id !== "number" || typeof c.body !== "string" || !c.body.trim()) return [];
+    if (typeof c.lat !== "number" || typeof c.lng !== "number" || !Number.isFinite(c.lat) || !Number.isFinite(c.lng)) return [];
+    return [{
+      id: c.id,
+      lat: c.lat,
+      lng: c.lng,
+      place: c.place === "plan" ? "plan" : "map",
+      topic: typeof c.topic === "string" ? c.topic : "",
+      body: c.body,
+      date: typeof c.date === "string" ? c.date : "",
+    }];
+  });
+}
+
+/**
+ * Comments a moderator approved, newest first (the plugin returns at most 500).
+ * Empty in the demo, and when the consultation is closed or WordPress cannot be
+ * reached: the page still shows, just without other people's comments.
+ */
+export async function getPublicComments(site: string): Promise<PublicComment[]> {
+  if (isDemo()) return [];
+  try {
+    return cleanPublicComments(await call<unknown>(site, "/public/comments"));
+  } catch {
+    return [];
+  }
 }
 
 /* ---------- What visitors send from a published page ---------- */

@@ -68,6 +68,9 @@ export type Comment = {
   date: string;
 };
 
+/** An approved comment as visitors see it on the published page: no status, theme or sentiment. */
+export type PublicComment = Pick<Comment, "id" | "lat" | "lng" | "place" | "topic" | "body" | "date">;
+
 export type PlanLayer = { label: string; colour: string; url: string; on: boolean; icon: string; details: string };
 
 export type Plan = {

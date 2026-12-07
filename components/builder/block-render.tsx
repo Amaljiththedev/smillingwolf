@@ -36,7 +36,8 @@ import { demoPins, pad, type Bounds } from "@/lib/geo";
 import { DEFAULT_CENTRE, LINE_SETS, outlineBounds, pinsInside, readSite, siteCentre } from "@/lib/site-map";
 import { isBasemap } from "@/lib/map-styles";
 import { cn } from "@/lib/utils";
-import { sendVisit, useVisitSite } from "@/components/site/visit-context";
+import { sendVisit, usePublicComments, useVisitSite } from "@/components/site/visit-context";
+import type { PublicComment } from "@/lib/consultation";
 
 /*
   What each block looks like on the page. One branch per block kind.
@@ -837,14 +838,20 @@ function MapBlock({ props, accent, editing }: BlockProps) {
   const visitSite = useVisitSite();
   const live = !editing && visitSite !== null;
   const comment = useMapComment(visitSite);
+  /* Comments a moderator approved, as pins anyone can open and read. */
+  const approved = usePublicComments();
+  const shared = live ? approved.filter((c) => c.place === "map") : [];
+  const [openId, setOpenId] = useState<number | null>(null);
+  const opened = shared.find((c) => c.id === openId) ?? null;
 
   const pinCount = Number(readText(props, "pins", "4")) || 0;
   /* Comments belong to the site, so the pins sit inside its boundary. Example pins are
      never shown to real visitors: they would look like other people's comments. */
   const examplePins = live ? [] : boundary ? pinsInside(boundary, pinCount) : demoPins(centre, pinCount);
+  const sharedPins = shared.map((c) => ({ id: `c-${c.id}`, lng: c.lng, lat: c.lat, tone: "" as const, label: `Comment: ${clip(c.body, 80)}` }));
   const pins = comment.spot
-    ? [...examplePins, { id: "your-pin", lng: comment.spot[0], lat: comment.spot[1], tone: comment.tone, label: "Your comment's pin" }]
-    : examplePins;
+    ? [...examplePins, ...sharedPins, { id: "your-pin", lng: comment.spot[0], lat: comment.spot[1], tone: comment.tone, label: "Your comment's pin" }]
+    : [...examplePins, ...sharedPins];
   const reach = readText(props, "reach", "site") === "wide" ? "wide" : "site";
 
   /* The lines from the map data, each with a switch. */
@@ -874,6 +881,7 @@ function MapBlock({ props, accent, editing }: BlockProps) {
           basemap={isBasemap(props.basemap) ? props.basemap : "streets"}
           threeD={readText(props, "view") === "3d"}
           onPlace={live && comment.placing ? comment.place : undefined}
+          onSelect={live ? (id) => setOpenId(typeof id === "string" && id.startsWith("c-") ? Number(id.slice(2)) : null) : undefined}
           className={cn("h-[22rem] rounded-xl border border-ink/10 @3xl:h-[30rem]", readText(props, "title") && "mt-5")}
         >
           {live && comment.stage !== "sent" ? (
@@ -974,10 +982,53 @@ function MapBlock({ props, accent, editing }: BlockProps) {
             </div>
           )}
         </LiveMap>
+        {live && <SharedComments count={shared.length} opened={opened} onClose={() => setOpenId(null)} />}
         {live && <MapCommentForm comment={comment} accent={accent} centre={centre} />}
       </div>
     </div>
   );
+}
+
+function clip(text: string, max: number): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
+}
+
+/* Under the map: how many approved comments there are, and the one a visitor opened. */
+function SharedComments({ count, opened, onClose }: { count: number; opened: PublicComment | null; onClose: () => void }) {
+  if (!count) return null;
+  return (
+    <div aria-live="polite" className="mt-3">
+      {opened ? (
+        <figure className="rounded-xl border border-ink/10 bg-white p-4">
+          <figcaption className="flex items-start justify-between gap-3">
+            <span className="text-[0.72rem] font-medium uppercase tracking-[0.08em] text-ink/60">
+              {opened.topic ? `About ${opened.topic}` : "A comment from the area"}
+              {opened.date && <span className="normal-case tracking-normal">{` · ${formatDay(opened.date)}`}</span>}
+            </span>
+            <button
+              type="button"
+              onClick={onClose}
+              className="shrink-0 rounded-md px-2 py-0.5 text-[0.75rem] text-ink/70 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            >
+              Close
+            </button>
+          </figcaption>
+          <blockquote className="mt-2 whitespace-pre-line text-[0.9rem] leading-relaxed text-ink">{opened.body}</blockquote>
+        </figure>
+      ) : (
+        <p className="text-[0.8rem] text-ink/65">
+          {count === 1 ? "1 comment" : `${count} comments`} from local people so far. Select a pin to read one.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** "2026-12-07" as "7 Dec 2026"; anything else as it came. */
+function formatDay(day: string): string {
+  const date = new Date(`${day}T12:00:00Z`);
+  return Number.isNaN(date.getTime()) ? day : date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
 type Tone = "pos" | "neg" | "";
