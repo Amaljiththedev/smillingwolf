@@ -1,5 +1,5 @@
-import { PRICES } from "@/lib/admin/model";
-import { QUOTA_MAX as QUOTA_LIMIT } from "@/lib/validation";
+import { PRICES } from "./admin/model.ts";
+import { QUOTA_MAX as QUOTA_LIMIT } from "./validation.ts";
 
 /*
   What a card payment charges, and what Stripe's messages mean for a client.

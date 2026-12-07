@@ -1,4 +1,4 @@
-import { isDay } from "@/lib/validation";
+import { isDay } from "./validation.ts";
 
 /*
   Shapes of the data the WordPress plugin (sw-consultation) returns from

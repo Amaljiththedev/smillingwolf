@@ -1,5 +1,5 @@
-import { parsePounds } from "@/lib/admin/model";
-import { slugProblem } from "@/lib/site-address";
+import { parsePounds } from "./admin/model.ts";
+import { slugProblem } from "./site-address.ts";
 
 /*
   Input rules shared by the browser and the server. Forms run these as people
