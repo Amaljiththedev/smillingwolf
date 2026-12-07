@@ -124,6 +124,21 @@ class SWC_Util {
 		return hash_hmac( 'sha256', $ip, wp_salt( 'nonce' ) );
 	}
 
+	/**
+	 * The person behind this request. The app makes every call with its own
+	 * account, so it names the signed-in person in an X-SWC-Actor header. The
+	 * header is only believed from a network admin (the app), and only for a
+	 * user who exists; otherwise the caller is the actor.
+	 */
+	public static function actor() {
+		$me   = get_current_user_id();
+		$sent = isset( $_SERVER['HTTP_X_SWC_ACTOR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_SWC_ACTOR'] ) ) : '';
+		if ( $me && '' !== $sent && ctype_digit( $sent ) && is_super_admin( $me ) && get_userdata( (int) $sent ) ) {
+			return (int) $sent;
+		}
+		return $me;
+	}
+
 	/** Records who did what. Never throws: a failed log must not break the action. */
 	public static function audit( $action, $site = '', $target = '', $detail = array(), $user_id = null ) {
 		global $wpdb;
@@ -131,7 +146,7 @@ class SWC_Util {
 			self::table( 'audit' ),
 			array(
 				'at'      => self::now(),
-				'user_id' => null === $user_id ? get_current_user_id() : (int) $user_id,
+				'user_id' => null === $user_id ? self::actor() : (int) $user_id,
 				'action'  => substr( $action, 0, 60 ),
 				'site'    => substr( (string) $site, 0, 60 ),
 				'target'  => substr( (string) $target, 0, 190 ),

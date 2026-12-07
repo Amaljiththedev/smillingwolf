@@ -6,7 +6,9 @@ import {
   type PublicComment,
   type Range,
 } from "@/lib/consultation";
+import { cookies } from "next/headers";
 import type { Client, Invoice } from "@/lib/admin/model";
+import { SESSION_COOKIE, verifySession } from "@/lib/session";
 import marketHill from "@/lib/demo/market-hill.json";
 
 /*
@@ -79,6 +81,24 @@ function config() {
   return { url: url.replace(/\/+$/, ""), auth: "Basic " + btoa(`${user}:${password}`) };
 }
 
+/**
+ * Who is acting, for the plugin's audit log. Every call uses the app's own
+ * WordPress account, so without this the log would name that account for
+ * everything. Only changes are logged, so reads skip it. The session's
+ * signature is checked here; whether the person may do the change is checked
+ * by the action itself before it calls WordPress.
+ */
+async function actorHeader(method: string | undefined): Promise<Record<string, string>> {
+  if (!method || method.toUpperCase() === "GET") return {};
+  try {
+    const session = await verifySession((await cookies()).get(SESSION_COOKIE)?.value);
+    return session && session.uid > 0 ? { "X-SWC-Actor": String(session.uid) } : {};
+  } catch {
+    /* Outside a request (scripts, build): nobody to name. */
+    return {};
+  }
+}
+
 /** Scheme sites are multisite paths ("market-hill"). Anything else is refused. */
 function sitePath(site: string): string {
   if (!/^[a-z0-9-]+$/.test(site)) throw new WordPressError("Unknown scheme.", 400);
@@ -99,7 +119,7 @@ async function call<T>(site: string, path: string, init: RequestInit = {}, query
     response = await fetch(`${url}/wp-json/swc/v1/consultations/${sitePath(site)}${path}${qs ? `${path.includes("?") ? "&" : "?"}${qs}` : ""}`, {
       ...init,
       cache: "no-store",
-      headers: { Authorization: auth, Accept: "application/json", ...(init.headers ?? {}) },
+      headers: { Authorization: auth, Accept: "application/json", ...(await actorHeader(init.method)), ...(init.headers ?? {}) },
     });
   } catch {
     throw new WordPressError("Could not reach WordPress. Check that it is running and WP_API_URL is right.", 502);
@@ -196,7 +216,7 @@ async function callNetwork<T>(path: string, init: RequestInit = {}): Promise<T> 
     response = await fetch(`${url}/wp-json/swc/v1${path}`, {
       ...init,
       cache: "no-store",
-      headers: { Authorization: auth, Accept: "application/json", ...(init.headers ?? {}) },
+      headers: { Authorization: auth, Accept: "application/json", ...(await actorHeader(init.method)), ...(init.headers ?? {}) },
     });
   } catch {
     throw new WordPressError("Could not reach WordPress. Check that it is running and WP_API_URL is right.", 502);
@@ -401,7 +421,7 @@ export async function uploadMedia(site: string | undefined, file: { name: string
     response = await fetch(`${url}/wp-json/swc/v1/consultations/${sitePath(site)}/media?filename=${encodeURIComponent(file.name)}`, {
       method: "POST",
       cache: "no-store",
-      headers: { Authorization: auth, Accept: "application/json", "Content-Type": file.type },
+      headers: { Authorization: auth, Accept: "application/json", "Content-Type": file.type, ...(await actorHeader("POST")) },
       body: file.bytes,
       /* WordPress builds thumbnails before it answers, so give it time, but not forever. */
       signal: AbortSignal.timeout(90_000),
