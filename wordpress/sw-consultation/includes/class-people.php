@@ -69,7 +69,7 @@ class SWC_People {
 		$email   = strtolower( trim( (string) SWC_Util::param( $request, 'email', '' ) ) );
 		$name    = SWC_Util::line( SWC_Util::param( $request, 'name', '' ), 80 );
 		$inviter = (int) SWC_Util::param( $request, 'inviter', 0 );
-		$app     = esc_url_raw( (string) SWC_Util::param( $request, 'appUrl', '' ), array( 'http', 'https' ) );
+		$app     = SWC_Auth::app_url( SWC_Util::param( $request, 'appUrl', '' ) );
 
 		if ( ! SWC_Util::is_email( $email ) ) {
 			return SWC_Util::error( 'bad_email', 'Enter an email address like name@council.gov.uk.', 400 );

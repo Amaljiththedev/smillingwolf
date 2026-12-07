@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       SW Consultation
  * Description:       Back end for Openplan, Smiling Wolf's consultation website platform: accounts, clients, consultations, pages, results, invoices and domains, over a REST API used by the Openplan app.
- * Version:           1.0.1
+ * Version:           1.0.2
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Network:           true
@@ -27,7 +27,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SWC_VERSION', '1.0.1' );
+define( 'SWC_VERSION', '1.0.2' );
 define( 'SWC_DIR', __DIR__ );
 define( 'SWC_NS', 'swc/v1' );
 

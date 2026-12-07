@@ -108,8 +108,16 @@ class SWC_Auth {
 		return array( 'sessionVersion' => (int) get_user_meta( $user->ID, self::SESSION_META, true ) );
 	}
 
-	/** The app's address for links in emails. Only http(s), no path tricks. */
-	private static function app_url( $value ) {
+	/**
+	 * The app's address for links in emails, as an origin only (no path tricks).
+	 * When wp-config.php defines SWC_APP_URL, that address is always used and the
+	 * one sent with the request is ignored, so even a caller holding the app
+	 * password cannot send reset or invite links to another server.
+	 */
+	public static function app_url( $value ) {
+		if ( defined( 'SWC_APP_URL' ) && SWC_APP_URL ) {
+			$value = SWC_APP_URL;
+		}
 		$url = esc_url_raw( (string) $value, array( 'http', 'https' ) );
 		$parts = wp_parse_url( $url );
 		if ( ! $url || empty( $parts['host'] ) ) {

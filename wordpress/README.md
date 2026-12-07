@@ -1,6 +1,6 @@
 # SW Consultation (WordPress back end)
 
-`sw-consultation/` is the WordPress plugin behind Openplan, version 1.0.1. It stores accounts,
+`sw-consultation/` is the WordPress plugin behind Openplan, version 1.0.2. It stores accounts,
 clients, consultations, pages, what visitors send, invoices and domains, and gives the app a REST
 API (`/wp-json/swc/v1`). It replaces the earlier SW Consultation plugin (0.9 to 0.12), whose code
 was not available.
