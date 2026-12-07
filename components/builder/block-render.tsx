@@ -15,7 +15,7 @@ import {
   Plus,
   X,
 } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 import {
   isShown,
   readAnimation,
@@ -832,9 +832,19 @@ function MapBlock({ props, accent, editing }: BlockProps) {
   const [layersOpen, setLayersOpen] = useState<boolean | null>(null);
   const isOn = (key: string, fallback: boolean) => (editing ? fallback : (switched[key] ?? fallback));
 
+  /* On a published page visitors drop a pin and comment; in the editor and preview the
+     pins are examples that show how comments will look. */
+  const visitSite = useVisitSite();
+  const live = !editing && visitSite !== null;
+  const comment = useMapComment(visitSite);
+
   const pinCount = Number(readText(props, "pins", "4")) || 0;
-  /* Comments belong to the site, so the pins sit inside its boundary. */
-  const pins = boundary ? pinsInside(boundary, pinCount) : demoPins(centre, pinCount);
+  /* Comments belong to the site, so the pins sit inside its boundary. Example pins are
+     never shown to real visitors: they would look like other people's comments. */
+  const examplePins = live ? [] : boundary ? pinsInside(boundary, pinCount) : demoPins(centre, pinCount);
+  const pins = comment.spot
+    ? [...examplePins, { id: "your-pin", lng: comment.spot[0], lat: comment.spot[1], tone: comment.tone, label: "Your comment's pin" }]
+    : examplePins;
   const reach = readText(props, "reach", "site") === "wide" ? "wide" : "site";
 
   /* The lines from the map data, each with a switch. */
@@ -863,15 +873,46 @@ function MapBlock({ props, accent, editing }: BlockProps) {
           reach={reach}
           basemap={isBasemap(props.basemap) ? props.basemap : "streets"}
           threeD={readText(props, "view") === "3d"}
+          onPlace={live && comment.placing ? comment.place : undefined}
           className={cn("h-[22rem] rounded-xl border border-ink/10 @3xl:h-[30rem]", readText(props, "title") && "mt-5")}
         >
-          {readText(props, "caption") && (
-            <div className={cn(glass, "absolute left-3 right-3 top-3 z-10 flex items-center gap-2 px-3 py-2.5 @lg:right-auto @lg:max-w-[60%]")}>
+          {live && comment.stage !== "sent" ? (
+            <button
+              type="button"
+              aria-pressed={comment.placing}
+              onClick={(event) => {
+                event.stopPropagation();
+                comment.togglePlacing();
+              }}
+              className={cn(
+                glass,
+                "absolute left-3 right-3 top-3 z-10 flex items-center gap-2 px-3 py-2.5 text-left @lg:right-auto @lg:max-w-[60%]",
+                "transition-colors hover:bg-white/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+                comment.placing && "!bg-ink text-white hover:!bg-ink",
+              )}
+            >
               <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full" style={{ backgroundColor: accent }}>
                 <MapPin className="size-3.5 text-ink" />
               </span>
-              <span className="text-[0.8rem] leading-snug text-ink">{readText(props, "caption")}</span>
-            </div>
+              <span className={cn("text-[0.8rem] leading-snug", comment.placing ? "text-white" : "text-ink")}>
+                {comment.placing
+                  ? comment.spot
+                    ? "Click again to move your pin, or write your comment below."
+                    : "Click the spot on the map your comment is about."
+                  : comment.spot
+                    ? "Move your pin"
+                    : readText(props, "caption") || "Drop a pin to comment on a specific spot."}
+              </span>
+            </button>
+          ) : (
+            readText(props, "caption") && (
+              <div className={cn(glass, "absolute left-3 right-3 top-3 z-10 flex items-center gap-2 px-3 py-2.5 @lg:right-auto @lg:max-w-[60%]")}>
+                <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full" style={{ backgroundColor: accent }}>
+                  <MapPin className="size-3.5 text-ink" />
+                </span>
+                <span className="text-[0.8rem] leading-snug text-ink">{readText(props, "caption")}</span>
+              </div>
+            )
           )}
 
           {switches.length > 1 && (
@@ -933,8 +974,188 @@ function MapBlock({ props, accent, editing }: BlockProps) {
             </div>
           )}
         </LiveMap>
+        {live && <MapCommentForm comment={comment} accent={accent} centre={centre} />}
       </div>
     </div>
+  );
+}
+
+type Tone = "pos" | "neg" | "";
+const TONES: { value: Tone; label: string }[] = [
+  { value: "pos", label: "I like this" },
+  { value: "neg", label: "I have a concern" },
+  { value: "", label: "Just a comment" },
+];
+const COMMENT_MIN = 3;
+const COMMENT_MAX = 1000;
+
+/* A visitor's map comment, from dropping the pin to sending it for moderation. */
+function useMapComment(site: string | null) {
+  const [placing, setPlacing] = useState(false);
+  const [spot, setSpot] = useState<[number, number] | null>(null);
+  const [text, setText] = useState("");
+  const [tone, setTone] = useState<Tone>("");
+  const [stage, setStage] = useState<"idle" | "sending" | "sent">("idle");
+  const [error, setError] = useState<string | null>(null);
+
+  function place(lngLat: [number, number]) {
+    setSpot(lngLat);
+    setError(null);
+  }
+
+  async function send() {
+    if (!site || !spot || stage !== "idle") return;
+    const body = text.trim();
+    if (body.length < COMMENT_MIN) {
+      setError("Write a few words about this spot first.");
+      return;
+    }
+    setStage("sending");
+    setError(null);
+    const problem = await sendVisit(site, "comment", { body, place: "map", lng: spot[0], lat: spot[1], sentiment: tone });
+    if (problem) {
+      setError(problem);
+      setStage("idle");
+    } else {
+      setStage("sent");
+      setPlacing(false);
+    }
+  }
+
+  function reset() {
+    setPlacing(false);
+    setSpot(null);
+    setText("");
+    setTone("");
+    setError(null);
+    setStage("idle");
+  }
+
+  return {
+    placing,
+    spot,
+    text,
+    tone,
+    stage,
+    error,
+    place,
+    send,
+    reset,
+    setText,
+    setTone,
+    togglePlacing: () => setPlacing((on) => !on),
+  };
+}
+
+function MapCommentForm({
+  comment,
+  accent,
+  centre,
+}: {
+  comment: ReturnType<typeof useMapComment>;
+  accent: string;
+  centre: [number, number];
+}) {
+  const fieldId = `map-comment-${useId()}`;
+
+  if (comment.stage === "sent") {
+    return (
+      <div role="status" className="mt-4 rounded-xl border border-ink/10 bg-white p-4 text-[0.92rem] text-ink">
+        Thank you. Your comment will show on the map once the team has checked it.{" "}
+        <button type="button" onClick={comment.reset} className="underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
+          Add another
+        </button>
+      </div>
+    );
+  }
+
+  if (!comment.spot) {
+    return (
+      <p className="mt-3 text-[0.84rem] leading-snug text-ink/60">
+        {comment.placing ? (
+          <>
+            Can&apos;t click the map?{" "}
+            <button
+              type="button"
+              onClick={() => comment.place([centre[1], centre[0]])}
+              className="underline decoration-ink/30 underline-offset-4 hover:text-ink hover:decoration-ink"
+            >
+              Comment on the site as a whole
+            </button>
+          </>
+        ) : (
+          "Press the button on the map, then click the spot your comment is about."
+        )}
+      </p>
+    );
+  }
+
+  const left = COMMENT_MAX - comment.text.length;
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        void comment.send();
+      }}
+      className="mt-4 rounded-xl border border-ink/10 bg-white p-4 @3xl:p-5"
+    >
+      <fieldset disabled={comment.stage === "sending"} className="flex flex-col gap-3">
+        <legend className="text-[0.95rem] font-medium text-ink">Your comment on this spot</legend>
+        <div role="radiogroup" aria-label="How you feel about it" className="flex flex-wrap gap-2">
+          {TONES.map(({ value, label }) => {
+            const on = comment.tone === value;
+            return (
+              <button
+                key={label}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => comment.setTone(value)}
+                className={cn(
+                  "h-9 rounded-lg border px-3 text-[0.84rem] text-ink transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+                  on ? "border-ink bg-ink text-white" : "border-ink/15 hover:border-ink/40",
+                )}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+        <label htmlFor={fieldId} className="sr-only">
+          Comment
+        </label>
+        <textarea
+          id={fieldId}
+          value={comment.text}
+          maxLength={COMMENT_MAX}
+          rows={3}
+          onChange={(event) => comment.setText(event.target.value)}
+          placeholder="What do you think about this spot?"
+          className="w-full resize-y rounded-lg border border-ink/15 px-3 py-2.5 text-[0.92rem] text-ink placeholder:text-ink/40 focus:border-ink/40 focus:outline-none focus:ring-2 focus:ring-ink/15"
+        />
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="submit"
+            className={cn(button, "disabled:cursor-not-allowed", comment.text.trim().length < COMMENT_MIN && "opacity-50")}
+            style={{ backgroundColor: accent }}
+          >
+            {comment.stage === "sending" ? "Sending" : "Send comment"}
+          </button>
+          <button type="button" onClick={comment.reset} className="text-[0.88rem] text-ink/60 underline-offset-4 hover:text-ink hover:underline">
+            Cancel
+          </button>
+          <span className="ml-auto text-[0.78rem] tabular-nums text-ink/45">{left} characters left</span>
+        </div>
+        <p className="text-[0.78rem] leading-snug text-ink/50">
+          Comments are checked by the team before they show on the map. Please don&apos;t include personal details.
+        </p>
+        {comment.error && (
+          <p role="alert" className="text-[0.88rem] text-ink">
+            {comment.error}
+          </p>
+        )}
+      </fieldset>
+    </form>
   );
 }
 

@@ -132,6 +132,7 @@ export function LiveMap({
   focusId = null,
   onHover,
   onSelect,
+  onPlace,
   mode = "pins",
   basemap: initialBasemap = "streets",
   threeD: initialThreeD = false,
@@ -166,6 +167,8 @@ export function LiveMap({
   focusId?: Pin["id"] | null;
   onHover?: (id: Pin["id"] | null) => void;
   onSelect?: (id: Pin["id"] | null) => void;
+  /** When set, a click on the map (not on a pin) reports that spot as [lng, lat], and the cursor is a crosshair. */
+  onPlace?: (lngLat: [number, number]) => void;
   mode?: "pins" | "heat";
   basemap?: Basemap;
   threeD?: boolean;
@@ -194,10 +197,17 @@ export function LiveMap({
   const threeD = still ? initialThreeD : chosenThreeD;
 
   /* Latest callbacks and options, read from map events without re-creating the map. */
-  const live = useRef({ onHover, onSelect, fit, padding, centre, zoom, threeD, reach, area });
+  const live = useRef({ onHover, onSelect, onPlace, fit, padding, centre, zoom, threeD, reach, area });
   useEffect(() => {
-    live.current = { onHover, onSelect, fit, padding, centre, zoom, threeD, reach, area };
+    live.current = { onHover, onSelect, onPlace, fit, padding, centre, zoom, threeD, reach, area };
   });
+
+  /* A crosshair while a visitor is choosing where to drop a pin. */
+  const placing = Boolean(onPlace);
+  useEffect(() => {
+    const canvas = mapRef.current?.getCanvas();
+    if (ready && canvas) canvas.style.cursor = placing ? "crosshair" : "";
+  }, [ready, placing]);
 
   function frame(animate: boolean) {
     const map = mapRef.current;
@@ -266,7 +276,10 @@ export function LiveMap({
         map.scrollZoom.setZoomRate(1 / 200);
         setReady(true);
       });
-      map.on("click", () => live.current.onSelect?.(null));
+      map.on("click", (event) => {
+        live.current.onSelect?.(null);
+        live.current.onPlace?.([event.lngLat.lng, event.lngLat.lat]);
+      });
       map.on("error", (event) => console.error("[map]", event.error?.message ?? event));
     })();
     return () => {
